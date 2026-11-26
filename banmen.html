@@ -573,6 +573,7 @@
     let currentDayCol = '';   // その日のd列名（d01〜d31）
     let currentLoadId = 0;    // 日付を素早く切り替えたときに、古い読み込みの結果を無視するための番号
     let carTypeAbbrMap = {};  // 'size|2t標準' のような key → 略称（車両サイズ・車両タイプマスタのabbr。車番セルの表示を短くするため）
+    let carTypeColorMap = {}; // 'size|2t標準' のような key → 色（車両サイズ・車両タイプマスタのcolor_h。盤面の車番セルの色分けに使う）
 
     // ===== 初期化 =====
     async function init() {
@@ -588,13 +589,15 @@
       await loadData();
     }
 
-    // 車両サイズ・車両タイプマスタの略称を読み込んでおく（車番セルの表示を短くするため）
+    // 車両サイズ・車両タイプマスタの略称・色を読み込んでおく（車番セルの表示を短く・色分けするため）
     async function loadCarTypeAbbrMap() {
-      const { data, error } = await sb.from('shift_car_type').select('kind, value, abbr');
+      const { data, error } = await sb.from('shift_car_type').select('kind, value, abbr, color_h');
       if (error) { console.error('車両サイズ・車両タイプマスタの読み込みに失敗しました', error); return; }
       carTypeAbbrMap = {};
+      carTypeColorMap = {};
       (data || []).forEach(r => {
         if (r.abbr) carTypeAbbrMap[r.kind + '|' + r.value] = r.abbr;
+        if (r.color_h) carTypeColorMap[r.kind + '|' + r.value] = r.color_h;
       });
     }
 
@@ -1499,6 +1502,11 @@
         el.className = 'list-item car' + (usage ? ' car-partial' : '');
         el.textContent = usage ? `${usage.am ? '午後' : '午前'} ${c.car_code}` : c.car_code;
         el.title = usage ? `この車は${usage.am ? '午前' : '午後'}は使用中です。${usage.am ? '午後' : '午前'}のみ配置できます` : '';
+        // 車両サイズ・車両タイプマスタで色が設定されていれば、盤面の車番セルと同じ色分けをここにも反映する
+        const leftSizeColor  = c.car_size  ? carTypeColorMap['size|'  + c.car_size]  : null;
+        const leftShapeColor = c.car_shape ? carTypeColorMap['shape|' + c.car_shape] : null;
+        if (leftSizeColor) el.style.background = lightenColor(leftSizeColor, 0.55);
+        if (leftShapeColor) el.style.borderLeft = '4px solid ' + leftShapeColor;
         el.draggable = canEdit();
         el.dataset.type = 'car';
         el.dataset.code = c.car_code;
@@ -2327,6 +2335,12 @@
           const carInfo = masters.carMap[value];
           const sizeText  = carInfo?.car_size  ? (carTypeAbbrMap['size|'  + carInfo.car_size]  || carInfo.car_size)  : '';
           const shapeText = carInfo?.car_shape ? (carTypeAbbrMap['shape|' + carInfo.car_shape] || carInfo.car_shape) : '';
+          // 車両サイズ・車両タイプマスタで色が設定されていれば、枠の見た目に反映する
+          // （サイズ＝背景を薄く色付け、タイプ＝左側の太い線）。設定がなければ何もしない
+          const sizeColor  = carInfo?.car_size  ? carTypeColorMap['size|'  + carInfo.car_size]  : null;
+          const shapeColor = carInfo?.car_shape ? carTypeColorMap['shape|' + carInfo.car_shape] : null;
+          if (sizeColor) box.style.background = lightenColor(sizeColor, 0.55);
+          if (shapeColor) box.style.borderLeft = '4px solid ' + shapeColor;
           if (sizeText || shapeText) {
             // 「サイズ・車番・タイプ」の3つの枠を、サイズ・タイプの有無にかかわらず
             // 常に同じ幅（固定ピクセル）にする。幅を内容に合わせて伸び縮みさせると、

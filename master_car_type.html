@@ -38,6 +38,7 @@
     tr:hover td { background: #f0f8ff; }
     tr.selected td { background: #d0e8ff !important; }
     .loading { text-align: center; padding: 20px; color: #888; }
+    .badge { display: inline-block; padding: 2px 10px; border-radius: 4px; font-size: 0.8rem; font-weight: bold; }
   </style>
 </head>
 <body>
@@ -45,7 +46,7 @@
   <h1>🚛 車両サイズ・車両タイプマスタ</h1>
   <a class="back" href="index.html">← メニューへ</a>
   <div id="msg" class="msg"></div>
-  <p class="hint">ここで登録した候補が、車両管理画面の「車両サイズ」「車両タイプ」のプルダウンに出てきます<br>略称を入れておくと、盤面の車番の下にはその略称が表示されます（入れなければそのままの名前が出ます）</p>
+  <p class="hint">ここで登録した候補が、車両管理画面の「車両サイズ」「車両タイプ」のプルダウンに出てきます<br>略称を入れておくと、盤面の車番の下にはその略称が表示されます（入れなければそのままの名前が出ます）<br>色を付けると、盤面の車番の枠にも反映されます（サイズ＝枠の背景色、タイプ＝枠の左側の線）。色は付けなくても構いません</p>
   <div class="form-box">
     <div class="form-table">
       <div class="form-cell" style="width:140px">
@@ -63,6 +64,18 @@
         <label>略称（任意）</label>
         <input type="text" id="f_abbr" maxlength="2" placeholder="サイズ2文字まで">
       </div>
+      <div class="form-cell" style="width:50px">
+        <label>色（任意）</label>
+        <input type="color" id="f_color" value="#cccccc" style="padding:1px;height:29px;cursor:pointer;">
+      </div>
+      <div class="form-cell" style="width:120px">
+        <label>カラーコード</label>
+        <input type="text" id="f_color_text" placeholder="#FF0000" maxlength="7">
+      </div>
+      <div class="form-cell" style="width:70px">
+        <label>&nbsp;</label>
+        <button type="button" style="padding:5px 8px;font-size:0.78rem;background:#999;" onclick="clearColor()">色なし</button>
+      </div>
     </div>
     <div class="btn-row">
       <button class="btn-add"    onclick="saveRow('add')">新規登録</button>
@@ -79,6 +92,7 @@
         <th style="width:110px">種別</th>
         <th>候補の名前</th>
         <th style="width:90px">略称</th>
+        <th style="width:90px">色</th>
       </tr>
     </thead>
     <tbody id="tbody"></tbody>
@@ -89,6 +103,21 @@
     let selectedId = null;
     const KIND_LABEL = { size: '車両サイズ', shape: '車両タイプ' };
     const KIND_ORDER = ['size', 'shape']; // 一覧に出す順番（車両サイズ→車両タイプ）
+
+    // カラーピッカー ↔ テキスト連動
+    document.getElementById('f_color').addEventListener('input', e => {
+      document.getElementById('f_color_text').value = e.target.value.toUpperCase();
+    });
+    document.getElementById('f_color_text').addEventListener('input', e => {
+      const v = e.target.value;
+      if (/^#[0-9A-Fa-f]{6}$/.test(v)) {
+        document.getElementById('f_color').value = v;
+      }
+    });
+    function clearColor() {
+      document.getElementById('f_color').value = '#cccccc';
+      document.getElementById('f_color_text').value = '';
+    }
 
     async function init() {
       lockMasterFormIfNeeded();
@@ -136,10 +165,14 @@
         const tr = document.createElement('tr');
         if (r.id === selectedId) tr.classList.add('selected');
         tr.onclick = () => selectRow(r);
+        const colorCell = r.color_h
+          ? `<span class="badge" style="background:${r.color_h};color:${getTextColor(r.color_h)}">${r.color_h}</span>`
+          : '－';
         tr.innerHTML = `
           <td>${KIND_LABEL[r.kind] || r.kind}</td>
           <td style="text-align:left;padding-left:10px">${r.value || ''}</td>
           <td>${r.abbr || '－'}</td>
+          <td>${colorCell}</td>
         `;
         tbody.appendChild(tr);
       });
@@ -151,6 +184,9 @@
       updateAbbrMaxLength();
       document.getElementById('f_value').value = r.value || '';
       document.getElementById('f_abbr').value  = r.abbr  || '';
+      const color = r.color_h || '#cccccc';
+      document.getElementById('f_color').value      = color;
+      document.getElementById('f_color_text').value = r.color_h ? r.color_h.toUpperCase() : '';
       renderTable();
     }
 
@@ -159,20 +195,22 @@
       const kind  = document.getElementById('f_kind').value;
       const value = document.getElementById('f_value').value.trim();
       const abbr  = document.getElementById('f_abbr').value.trim() || null;
+      const colorText = document.getElementById('f_color_text').value.trim().toUpperCase();
+      const color_h = /^#[0-9A-F]{6}$/.test(colorText) ? colorText : null;
       if (!value) { showMsg('候補の名前を入力してください', 'err'); return; }
 
       if (mode === 'update') {
         if (!selectedId) { showMsg('更新する行を選択してください', 'err'); return; }
         const exists = rows.find(r => r.kind === kind && r.value === value && r.id !== selectedId);
         if (exists) { showMsg(`「${value}」はすでに登録されています`, 'err'); return; }
-        const { error } = await sb.from('shift_car_type').update({ kind, value, abbr }).eq('id', selectedId);
+        const { error } = await sb.from('shift_car_type').update({ kind, value, abbr, color_h }).eq('id', selectedId);
         if (error) { showMsg('更新に失敗しました: ' + error.message, 'err'); return; }
         logChange('車両サイズ・車両タイプマスタ', '更新', `${KIND_LABEL[kind]}「${value}」`);
         showMsg('更新しました', 'ok');
       } else {
         const exists = rows.find(r => r.kind === kind && r.value === value);
         if (exists) { showMsg(`「${value}」はすでに登録されています`, 'err'); return; }
-        const { error } = await sb.from('shift_car_type').insert({ kind, value, abbr });
+        const { error } = await sb.from('shift_car_type').insert({ kind, value, abbr, color_h });
         if (error) { showMsg('登録に失敗しました: ' + error.message, 'err'); return; }
         logChange('車両サイズ・車両タイプマスタ', '追加', `${KIND_LABEL[kind]}「${value}」`);
         showMsg('登録しました', 'ok');
@@ -180,6 +218,7 @@
       selectedId = null;
       document.getElementById('f_value').value = '';
       document.getElementById('f_abbr').value  = '';
+      clearColor();
       await loadRows();
     }
 
@@ -195,6 +234,7 @@
       selectedId = null;
       document.getElementById('f_value').value = '';
       document.getElementById('f_abbr').value  = '';
+      clearColor();
       await loadRows();
     }
 
