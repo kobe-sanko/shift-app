@@ -1500,8 +1500,36 @@
         const usage = carUsage[c.car_code];
         const availAmpm = usage ? (usage.am ? 'pm' : 'am') : null;
         el.className = 'list-item car' + (usage ? ' car-partial' : '');
-        el.textContent = usage ? `${usage.am ? '午後' : '午前'} ${c.car_code}` : c.car_code;
-        el.title = usage ? `この車は${usage.am ? '午前' : '午後'}は使用中です。${usage.am ? '午後' : '午前'}のみ配置できます` : '';
+        // 車両マスタに登録された「車両サイズ」「車両タイプ」があれば、盤面の車番セルと同じように
+        // 車番の両脇に小さく表示する（略称があれば略称、なければそのままの名前）
+        const leftSizeText  = c.car_size  ? (carTypeAbbrMap['size|'  + c.car_size]  || c.car_size)  : '';
+        const leftShapeText = c.car_shape ? (carTypeAbbrMap['shape|' + c.car_shape] || c.car_shape) : '';
+        const carCodeLabel = usage ? `${usage.am ? '午後' : '午前'} ${c.car_code}` : c.car_code;
+        if (leftSizeText || leftShapeText) {
+          el.style.display = 'flex';
+          el.style.alignItems = 'center';
+          el.style.justifyContent = 'center';
+          el.style.gap = '3px';
+          if (leftSizeText) {
+            const sizeSpan = document.createElement('span');
+            sizeSpan.textContent = leftSizeText;
+            sizeSpan.style.cssText = 'font-size:0.62rem;color:#888;white-space:nowrap;';
+            el.appendChild(sizeSpan);
+          }
+          const mainSpan = document.createElement('span');
+          mainSpan.textContent = carCodeLabel;
+          el.appendChild(mainSpan);
+          if (leftShapeText) {
+            const shapeSpan = document.createElement('span');
+            shapeSpan.textContent = leftShapeText;
+            shapeSpan.style.cssText = 'font-size:0.62rem;color:#888;white-space:nowrap;';
+            el.appendChild(shapeSpan);
+          }
+        } else {
+          el.textContent = carCodeLabel;
+        }
+        const usageNote = usage ? `この車は${usage.am ? '午前' : '午後'}は使用中です。${usage.am ? '午後' : '午前'}のみ配置できます` : '';
+        el.title = [usageNote, (leftSizeText || leftShapeText) ? [leftSizeText, c.car_code, leftShapeText].filter(Boolean).join(' ') : ''].filter(Boolean).join('\n');
         // 車両サイズ・車両タイプマスタで色が設定されていれば、盤面の車番セルと同じ色分けをここにも反映する
         const leftSizeColor  = c.car_size  ? carTypeColorMap['size|'  + c.car_size]  : null;
         const leftShapeColor = c.car_shape ? carTypeColorMap['shape|' + c.car_shape] : null;
