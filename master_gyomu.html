@@ -123,6 +123,7 @@
     let rows = [];
     let selectedCode = null;
     let currentFilter = '';
+    let staffRows = []; // 削除前チェックで社員名を表示するために使う
 
     // カラーピッカー ↔ テキスト連動
     document.getElementById('f_color').addEventListener('input', e => {
@@ -161,6 +162,8 @@
       buildFilterButtons();
       buildSelects();
       lockMasterFormIfNeeded();
+      const { data: staffData } = await sb.from('shift_staff').select('staff_code,name');
+      staffRows = staffData || [];
       await loadRows();
     }
 
@@ -282,11 +285,68 @@
       await loadRows();
     }
 
+    // この業務コードが、社員の「業務適性」「ベース業務（曜日ごとの基本予定）」「業務シフト（今月以降の実際の予定）」
+    // のどこかでまだ使われていないかを調べる。削除すると、使っている人の予定が行き先を失ってしまうため、
+    // 削除前に必ず確認してもらう（過去に実際にこれが原因で、盤面から社員が消えてしまったことがあるため）
+    async function checkGyomuCodeUsage(code) {
+      const now = new Date();
+      const currentYearMonth = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}`;
+      const dayColsBase = ['sun_gyomu','mon_gyomu','tue_gyomu','wed_gyomu','thu_gyomu','fri_gyomu','sat_gyomu',
+        'sun_gyomu_b','mon_gyomu_b','tue_gyomu_b','wed_gyomu_b','thu_gyomu_b','fri_gyomu_b','sat_gyomu_b'];
+      const dayColsShift = [];
+      for (let d = 1; d <= 31; d++) {
+        const dd = String(d).padStart(2, '0');
+        dayColsShift.push('d' + dd, 'd' + dd + 'b');
+      }
+      const [tekiseiRes, baseRes, shiftRes] = await Promise.all([
+        sb.from('shift_gyomu_tekisei').select('staff_code').eq('gyomu_code', code),
+        sb.from('shift_base_gyomu').select('*'),
+        sb.from('shift_gyomu_shift').select('*').gte('yearmonth', currentYearMonth),
+      ]);
+      const tekiseiCount = (tekiseiRes.data || []).length;
+      const baseStaffCodes = (baseRes.data || [])
+        .filter(r => dayColsBase.some(c => r[c] === code))
+        .map(r => r.staff_code);
+      const shiftHits = []; // { staff_code, yearmonth }
+      (shiftRes.data || []).forEach(r => {
+        if (dayColsShift.some(c => r[c] === code)) shiftHits.push({ staff_code: r.staff_code, yearmonth: r.yearmonth });
+      });
+      return { tekiseiCount, baseStaffCodes, shiftHits };
+    }
+
+    function staffNameOf(code) {
+      return staffRows?.find(s => s.staff_code === code)?.name || code;
+    }
+
     async function deleteRow() {
       if (!canEdit()) { showMsg('閲覧のみモードのため削除できません', 'err'); return; }
       const code = document.getElementById('f_code').value.trim();
       if (!code) { showMsg('削除する業務を選択してください', 'err'); return; }
-      if (!confirm(`「${code}」を削除しますか？`)) return;
+
+      showMsg('この業務が今も使われていないか確認しています...', 'ok');
+      const usage = await checkGyomuCodeUsage(code);
+      const usedSomewhere = usage.tekiseiCount > 0 || usage.baseStaffCodes.length > 0 || usage.shiftHits.length > 0;
+
+      if (usedSomewhere) {
+        const lines = [`「${code}」はまだ使われています。このまま削除すると、該当する人が盤面などから消えてしまいます。`, ''];
+        if (usage.shiftHits.length > 0) {
+          const names = [...new Set(usage.shiftHits.map(h => staffNameOf(h.staff_code)))];
+          const months = [...new Set(usage.shiftHits.map(h => h.yearmonth))].sort();
+          lines.push(`・今月以降の業務シフトに登録あり：${names.join('、')}（${months.join('、')}）`);
+        }
+        if (usage.baseStaffCodes.length > 0) {
+          const names = [...new Set(usage.baseStaffCodes.map(staffNameOf))];
+          lines.push(`・ベース業務（曜日ごとの基本予定）に登録あり：${names.join('、')}`);
+        }
+        if (usage.tekiseiCount > 0) {
+          lines.push(`・業務適性に登録している社員：${usage.tekiseiCount}名`);
+        }
+        lines.push('', 'それでも削除しますか？（先に該当する人の予定を直してから削除することをおすすめします）');
+        if (!confirm(lines.join('\n'))) { showMsg('削除を中止しました', 'ok'); return; }
+      } else {
+        if (!confirm(`「${code}」を削除しますか？`)) return;
+      }
+
       const { error } = await sb.from('shift_gyomu').delete().eq('gyomu_code', code);
       if (error) { showMsg('削除に失敗しました: ' + error.message, 'err'); return; }
       logChange('業務マスタ', '削除', `業務「${document.getElementById('f_name').value.trim()}」(gyomu_code ${code})`);
