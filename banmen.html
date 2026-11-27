@@ -102,6 +102,12 @@
     }
     .gyomu-block-toggle-btn:hover { background: #fff; }
     .gyomu-block-toggle-btn:disabled { cursor: default; opacity: 0.5; }
+    /* 業務マスタから削除されたコードが業務シフトに残っている人への警告 */
+    .orphan-warning-item {
+      font-size: 0.68rem; line-height: 1.4; color: #7a3b00;
+      background: #fff3cd; border: 1px solid #ffc107; border-radius: 4px;
+      padding: 4px 6px; margin-bottom: 4px;
+    }
     .list-item.haken { border-left: 3px solid #e91e9c; background: #fff0f8; }
 
     /* 左パネル上部：所属で絞り込むプルダウン（社員・車両の両方に反映） */
@@ -460,6 +466,7 @@
   <div class="main-layout" id="main-layout" style="display:none">
     <!-- 左パネル -->
     <div class="left-panel" id="left-panel">
+      <div id="orphan-warning-box" style="display:none;"></div>
       <div class="left-panel-busho-filter">
         <select id="left-panel-busho-select" onchange="onLeftPanelBushoChange()">
           <option value="">所属で絞り込み：全部</option>
@@ -561,6 +568,7 @@
       buildBoard();
     }
     let todayShiftStaffCodes = new Set(); // 今日の業務シフトに何らかの登録がある社員コード（盤面に自動配置されない種類の登録も含む）
+    let todayOrphanEntries = []; // 業務シフトのコードが業務マスタに見つからない人 { staff_code, gyomu_code, ampm }
     let staffOtherBushoColor = {}; // staff_code → 自分の所属とは違う所属の業務が今日入っている場合、その所属の色（左パネルの名前の色付け用）
     let leftPanelBushoSelectBuilt = false;
     let mobileBushoFilter = '';       // スマホ表示：所属で絞り込むプルダウン（空欄なら絞り込みなし）
@@ -1028,6 +1036,7 @@
       const KYUJITSU_MAP = buildKyujitsuMap(masters.bushos);
       const driverRolePattern = buildDriverRolePattern();
       const noNumberEntries = []; // { bushoCode, staff_code, ampm }（番号なしで、所属名そのものの業務名の人）
+      const orphanEntries = []; // 業務シフトのコードが業務マスタに見つからない人 { staff_code, gyomu_code, ampm }
 
       dayShiftList.forEach(({ staff_code, gyomu_code, ampm }) => {
         // 休日・有休・健診（901/902/903）→ お休みカードへ（この盤面に関連する所属の人だけ）
@@ -1042,7 +1051,15 @@
         }
 
         const gyomu = gyomuMap[gyomu_code];
-        if (!gyomu) return; // マスタにないコードは無視
+        if (!gyomu) {
+          // マスタにない（削除された等の）コード：このままでは本人が盤面からも左の一覧からも
+          // 消えて気づけなくなってしまうため、あとで警告として出せるように記録しておく
+          const staffObj = masters.staffMap[staff_code];
+          if (staffObj && isStaffRelevant(staffObj)) {
+            orphanEntries.push({ staff_code, gyomu_code, ampm });
+          }
+          return;
+        }
         const bushoCode = gyomu.busho_code;
         const gyomuName = gyomu.gyomu_name;
 
@@ -1322,6 +1339,12 @@
         }
       }
 
+      // 業務マスタに見つからないコードが設定されている人は、
+      // 「今日は登録済み」のまま扱うと左の社員一覧からも消えて気づけなくなってしまうため、
+      // 登録済み扱いから外して、左の一覧にも警告にも出すようにする
+      orphanEntries.forEach(o => todayShiftStaffCodes.delete(o.staff_code));
+      todayOrphanEntries = orphanEntries;
+
       // 同じ枠に複数人が割り当たっていた場合、呼び出し元（loadData）に伝える
       // （盤面が表示されたあとで、その場で配置先を選べる通知を出すため）
       return conflicts;
@@ -1387,7 +1410,30 @@
       return usedStaff;
     }
 
+    // 業務シフトに登録されているコードが、業務マスタからすでに削除されていて
+    // 行き先が分からなくなっている人を、左パネルの一番上に警告として出す。
+    // （この警告のおかげで、その人は左の社員一覧からも消えずに残り、手でドラッグして配置できる）
+    function renderOrphanWarningBox() {
+      const box = document.getElementById('orphan-warning-box');
+      if (!box) return;
+      if (!todayOrphanEntries || todayOrphanEntries.length === 0) {
+        box.style.display = 'none';
+        box.innerHTML = '';
+        return;
+      }
+      box.style.display = 'block';
+      const items = todayOrphanEntries.map(o => {
+        const staff = masters.staffMap[o.staff_code];
+        const name = staff?.name || o.staff_code;
+        const ampmText = o.ampm === 'pm' ? '（午後）' : o.ampm === 'am' ? '（午前）' : '';
+        return `<div class="orphan-warning-item">⚠️ ${name}さん${ampmText}：業務シフトに登録されている業務（コード ${o.gyomu_code}）が見つかりません。業務マスタで削除された可能性があります。左の社員一覧から手で配置するか、業務マスタで登録し直してください。</div>`;
+      }).join('');
+      box.innerHTML = items;
+    }
+
     function buildLeftPanel() {
+      renderOrphanWarningBox();
+
       // 配置済みのstaff_code（非表示にはせず、見た目で分かるようにするために使う）
       const usedStaff = getUsedStaffSet();
 
