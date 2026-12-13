@@ -109,6 +109,9 @@
           <option value="">全部</option>
         </select>
       </div>
+      <div style="text-align:center;margin-bottom:6px;">
+        <button id="btn-only-tekisei" onclick="toggleOnlyTekisei()" style="font-size:0.65rem;padding:4px 2px;border:none;border-radius:3px;cursor:pointer;background:#eee;color:#555;width:100%;">登録のみ表示</button>
+      </div>
       <div id="gyomu-list-items"></div>
     </div>
     <div class="table-wrap">
@@ -192,11 +195,28 @@
     }
 
     // ===== 業務リスト（左側）=====
+    // 「登録のみ表示」ボタンがONのとき、選んでいる社員の業務適性に登録されていない業務は
+    // 一覧に出さないようにするための状態
+    let showOnlyTekisei = false;
+    function toggleOnlyTekisei() {
+      showOnlyTekisei = !showOnlyTekisei;
+      const btn = document.getElementById('btn-only-tekisei');
+      btn.style.background = showOnlyTekisei ? '#4a90e2' : '#eee';
+      btn.style.color = showOnlyTekisei ? 'white' : '#555';
+      btn.textContent = showOnlyTekisei ? '✓ 登録のみ表示中' : '登録のみ表示';
+      buildGyomuList(selectedCode);
+    }
+
     function buildGyomuList(staffCode) {
       const panel = document.getElementById('gyomu-list-items');
       panel.innerHTML = '';
 
       const tekiseiCodes = new Set(staffCode ? (tekiseiMap[staffCode] || []) : []);
+
+      if (showOnlyTekisei && !staffCode) {
+        panel.innerHTML = '<div style="font-size:0.68rem;color:#888;text-align:center;padding:8px 2px;">社員を選択してください</div>';
+        return;
+      }
 
       // 空白
       const emptyItem = document.createElement('div');
@@ -218,6 +238,7 @@
         .sort((a, b) => a.gyomu_code.localeCompare(b.gyomu_code, undefined, { numeric: true }));
       gyomuTargets.forEach(g => {
         const hasTekisei = !staffCode || tekiseiCodes.has(g.gyomu_code);
+        if (showOnlyTekisei && !hasTekisei) return;
         const item = document.createElement('div');
         item.className = 'gyomu-item' + (hasTekisei ? '' : ' no-tekisei');
         const color = g.color_h || '#ccc';
