@@ -1554,13 +1554,13 @@
         // 盤面のマス目と同じく「サイズ・車番・タイプ」の3つの枠を常に同じ幅で並べる。
         // サイズ・タイプの有無にかかわらず幅を固定しておくことで、車番の位置が行ごとにずれないようにする
         el.style.display = 'grid';
-        el.style.gridTemplateColumns = '14px 1fr 14px';
+        el.style.gridTemplateColumns = '18px 1fr 18px';
         el.style.alignItems = 'center';
         el.style.gap = '2px';
 
         const sizeSpan = document.createElement('span');
         sizeSpan.textContent = leftSizeText;
-        sizeSpan.style.cssText = 'font-size:0.62rem;color:#888;text-align:center;overflow:hidden;white-space:nowrap;';
+        sizeSpan.style.cssText = 'font-size:0.56rem;color:#888;text-align:center;overflow:hidden;white-space:nowrap;';
         el.appendChild(sizeSpan);
 
         const mainSpan = document.createElement('span');
@@ -1570,7 +1570,7 @@
 
         const shapeSpan = document.createElement('span');
         shapeSpan.textContent = leftShapeText;
-        shapeSpan.style.cssText = 'font-size:0.62rem;color:#888;text-align:center;overflow:hidden;white-space:nowrap;';
+        shapeSpan.style.cssText = 'font-size:0.56rem;color:#888;text-align:center;overflow:hidden;white-space:nowrap;';
         el.appendChild(shapeSpan);
         const usageNote = usage ? `この車は${usage.am ? '午前' : '午後'}は使用中です。${usage.am ? '午後' : '午前'}のみ配置できます` : '';
         el.title = [usageNote, (leftSizeText || leftShapeText) ? [leftSizeText, c.car_code, leftShapeText].filter(Boolean).join(' ') : ''].filter(Boolean).join('\n');
