@@ -83,9 +83,6 @@
       <button class="btn-add"    onclick="addRow()">追加</button>
       <button class="btn-delete" onclick="deleteRow()">削除</button>
     </div>
-    <div class="btn-row" style="margin-top:6px;">
-      <button style="background:#8e44ad;" onclick="backfillPlainRoles()">今までの分もまとめて直す（運転1など→運転も登録）</button>
-    </div>
   </div>
   </div>
 
@@ -331,51 +328,6 @@
       showMsg('削除しました', 'ok');
       selectedId = null;
       await loadTekisei();
-    }
-
-    // 「今までの分もまとめて直す」ボタン：全社員を対象に、番号付きの運転・助手は持っているのに
-    // 番号なしの運転・助手を持っていない組み合わせを探して、まとめて追加する
-    async function backfillPlainRoles() {
-      if (!canEdit()) { showMsg('閲覧のみモードのため実行できません', 'err'); return; }
-      if (!confirm('全社員を対象に、「運転1」「助手2」のような番号付きの業務適性を持っているのに、番号なしの「運転」「助手」を持っていない場合は、まとめて追加します。\nよろしいですか？')) return;
-      showMsg('確認中...', 'ok');
-      const { data: allTekisei, error } = await sb.from('shift_gyomu_tekisei').select('staff_code, busho_code, gyomu_code');
-      if (error) { showMsg('読み込みに失敗しました: ' + error.message, 'err'); return; }
-
-      // staff_code|busho_code → その組み合わせで持っている業務コードのSet
-      const grouped = {};
-      (allTekisei || []).forEach(r => {
-        const key = r.staff_code + '|' + r.busho_code;
-        if (!grouped[key]) grouped[key] = new Set();
-        grouped[key].add(r.gyomu_code);
-      });
-
-      const toInsert = [];
-      Object.entries(grouped).forEach(([key, codes]) => {
-        const [staffCode, bushoCode] = key.split('|');
-        const kinds = new Set();
-        codes.forEach(code => {
-          const g = masters.gyomuMap[code];
-          const m = (g?.gyomu_name || '').match(/^(運転|助手)\d+$/);
-          if (m) kinds.add(m[1]);
-        });
-        kinds.forEach(kindWord => {
-          const plainGyomu = masters.gyomus.find(g => g.busho_code === bushoCode && g.gyomu_name === kindWord && g.is_active);
-          if (plainGyomu && !codes.has(plainGyomu.gyomu_code)) {
-            toInsert.push({ staff_code: staffCode, busho_code: bushoCode, gyomu_code: plainGyomu.gyomu_code });
-          }
-        });
-      });
-
-      if (toInsert.length === 0) { showMsg('追加が必要なものはありませんでした', 'ok'); return; }
-
-      const { error: insErr } = await sb.from('shift_gyomu_tekisei').insert(toInsert);
-      if (insErr) { showMsg('一括登録に失敗しました: ' + insErr.message, 'err'); return; }
-
-      const names = [...new Set(toInsert.map(r => masters.staffMap[r.staff_code]?.name || r.staff_code))];
-      logChange('業務適性', '追加', `${toInsert.length}件を一括登録（番号なし運転・助手の補完）`, `対象：${names.join('、')}`);
-      showMsg(`${toInsert.length}件、追加しました`, 'ok');
-      if (currentStaffCode) await loadTekisei();
     }
 
     function showMsg(text, type) {
