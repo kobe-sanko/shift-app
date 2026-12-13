@@ -1552,42 +1552,35 @@
         const leftShapeText = c.car_shape ? (carTypeAbbrMap['shape|' + c.car_shape] || c.car_shape) : '';
         const carCodeLabel = usage ? `${usage.am ? '午後' : '午前'} ${c.car_code}` : c.car_code;
         const plainLabel = carCodeLabel.replace(/^(午前|午後) /, '');
-        // 車番は数字4桁が基本で、サイズ・タイプは数字の車番にだけ登録される前提にする。
-        // 「ダイコー」のように数字以外の名前が入っている車は、サイズ・タイプの欄を出さずに、
-        // その分の幅を使って名前を大きく1行で表示する
+        // 車番は数字4桁が基本だが、「ダイコー」のように数字以外の名前にもサイズ・タイプを
+        // 登録できるようにする。サイズ・タイプの枠は常に同じ幅で並べ、車番の位置を揃える
         const isPlainNumeric = /^\d+[A-Za-z]?$/.test(plainLabel);
+
+        el.style.display = 'grid';
+        el.style.gridTemplateColumns = '18px 1fr 18px';
+        el.style.alignItems = 'center';
+        el.style.gap = '2px';
+
+        const sizeSpan = document.createElement('span');
+        sizeSpan.textContent = leftSizeText;
+        sizeSpan.style.cssText = 'font-size:0.56rem;color:#888;text-align:center;overflow:hidden;white-space:nowrap;';
+        el.appendChild(sizeSpan);
 
         const mainSpan = document.createElement('span');
         mainSpan.textContent = carCodeLabel;
-
         if (isPlainNumeric) {
-          // 盤面のマス目と同じく「サイズ・車番・タイプ」の3つの枠を常に同じ幅で並べる。
-          // サイズ・タイプの有無にかかわらず幅を固定しておくことで、車番の位置が行ごとにずれないようにする
-          el.style.display = 'grid';
-          el.style.gridTemplateColumns = '18px 1fr 18px';
-          el.style.alignItems = 'center';
-          el.style.gap = '2px';
-
-          const sizeSpan = document.createElement('span');
-          sizeSpan.textContent = leftSizeText;
-          sizeSpan.style.cssText = 'font-size:0.56rem;color:#888;text-align:center;overflow:hidden;white-space:nowrap;';
-          el.appendChild(sizeSpan);
-
           mainSpan.style.cssText = 'text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
-          el.appendChild(mainSpan);
-
-          const shapeSpan = document.createElement('span');
-          shapeSpan.textContent = leftShapeText;
-          shapeSpan.style.cssText = 'font-size:0.56rem;color:#888;text-align:center;overflow:hidden;white-space:nowrap;';
-          el.appendChild(shapeSpan);
         } else {
-          // サイズ・タイプの欄なし。1列だけにして、名前を大きめの文字で表示する
-          el.style.display = 'flex';
-          el.style.alignItems = 'center';
-          el.style.justifyContent = 'center';
-          mainSpan.style.cssText = 'text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
-          el.appendChild(mainSpan);
+          // 数字以外の名前は、そのままだと1行に収まらないことがあるため、文字を少し小さくして
+          // 省略せずに2行まで折り返して全部見えるようにする
+          mainSpan.style.cssText = `text-align:center;overflow:hidden;white-space:normal;word-break:break-all;line-height:1.1;font-size:${plainLabel.length >= 5 ? '0.6rem' : '0.66rem'};`;
         }
+        el.appendChild(mainSpan);
+
+        const shapeSpan = document.createElement('span');
+        shapeSpan.textContent = leftShapeText;
+        shapeSpan.style.cssText = 'font-size:0.56rem;color:#888;text-align:center;overflow:hidden;white-space:nowrap;';
+        el.appendChild(shapeSpan);
         const usageNote = usage ? `この車は${usage.am ? '午前' : '午後'}は使用中です。${usage.am ? '午後' : '午前'}のみ配置できます` : '';
         el.title = [usageNote, (leftSizeText || leftShapeText) ? [leftSizeText, c.car_code, leftShapeText].filter(Boolean).join(' ') : ''].filter(Boolean).join('\n');
         // 車両サイズ・車両タイプマスタで色が設定されていれば、盤面の車番セルと同じ色分けをここにも反映する
