@@ -580,8 +580,7 @@
     let gyomuRoleMap = {};    // bushoCode|field|rowNo や bushoCode|倉庫 → gyomu_code（「ローソン1」のような独自名でも、役割から業務コードを見つけられるようにする）
     let currentDayCol = '';   // その日のd列名（d01〜d31）
     let currentLoadId = 0;    // 日付を素早く切り替えたときに、古い読み込みの結果を無視するための番号
-    let carTypeAbbrMap = {};  // 'size|2t標準' のような key → 略称（車両サイズ・車両タイプマスタのabbr。車番セルの表示を短くするため）
-    let carTypeColorMap = {}; // 'size|2t標準' のような key → 色（車両サイズ・車両タイプマスタのcolor_h。盤面の車番セルの色分けに使う）
+    let carTypeAbbrMap = {};  // 車両規格の名前 → 略称（車両規格マスタのabbr。車番セルの表示を短くするため）
 
     // ===== 初期化 =====
     async function init() {
@@ -597,15 +596,13 @@
       await loadData();
     }
 
-    // 車両サイズ・車両タイプマスタの略称・色を読み込んでおく（車番セルの表示を短く・色分けするため）
+    // 車両規格マスタの略称を読み込んでおく（車番セルの表示を短くするため）
     async function loadCarTypeAbbrMap() {
-      const { data, error } = await sb.from('shift_car_type').select('kind, value, abbr, color_h');
-      if (error) { console.error('車両サイズ・車両タイプマスタの読み込みに失敗しました', error); return; }
+      const { data, error } = await sb.from('shift_car_type').select('kind, value, abbr').eq('kind', 'kikaku');
+      if (error) { console.error('車両規格マスタの読み込みに失敗しました', error); return; }
       carTypeAbbrMap = {};
-      carTypeColorMap = {};
       (data || []).forEach(r => {
-        if (r.abbr) carTypeAbbrMap[r.kind + '|' + r.value] = r.abbr;
-        if (r.color_h) carTypeColorMap[r.kind + '|' + r.value] = r.color_h;
+        if (r.abbr) carTypeAbbrMap[r.value] = r.abbr;
       });
     }
 
@@ -1546,25 +1543,24 @@
         const usage = carUsage[c.car_code];
         const availAmpm = usage ? (usage.am ? 'pm' : 'am') : null;
         el.className = 'list-item car' + (usage ? ' car-partial' : '');
-        // 車両マスタに登録された「車両サイズ」「車両タイプ」があれば、盤面の車番セルと同じように
-        // 車番の両脇に小さく表示する（略称があれば略称、なければそのままの名前）
-        const leftSizeText  = c.car_size  ? (carTypeAbbrMap['size|'  + c.car_size]  || c.car_size)  : '';
-        const leftShapeText = c.car_shape ? (carTypeAbbrMap['shape|' + c.car_shape] || c.car_shape) : '';
+        // 車両マスタに登録された「車両規格」があれば、盤面の車番セルと同じように
+        // 車番の横に小さく表示する（略称があれば略称、なければそのままの名前）
+        const leftKikakuText = c.car_size ? (carTypeAbbrMap[c.car_size] || c.car_size) : '';
         const carCodeLabel = usage ? `${usage.am ? '午後' : '午前'} ${c.car_code}` : c.car_code;
         const plainLabel = carCodeLabel.replace(/^(午前|午後) /, '');
-        // 車番は数字4桁が基本だが、「ダイコー」のように数字以外の名前にもサイズ・タイプを
-        // 登録できるようにする。サイズ・タイプの枠は常に同じ幅で並べ、車番の位置を揃える
+        // 車番は数字4桁が基本だが、「ダイコー」のように数字以外の名前にも規格を
+        // 登録できるようにする。規格の枠は常に同じ幅で並べ、車番の位置を揃える
         const isPlainNumeric = /^\d+[A-Za-z]?$/.test(plainLabel);
 
         el.style.display = 'grid';
-        el.style.gridTemplateColumns = '18px 1fr 18px';
+        el.style.gridTemplateColumns = '18px 1fr';
         el.style.alignItems = 'center';
         el.style.gap = '2px';
 
-        const sizeSpan = document.createElement('span');
-        sizeSpan.textContent = leftSizeText;
-        sizeSpan.style.cssText = 'font-size:0.56rem;color:#888;text-align:center;overflow:hidden;white-space:nowrap;';
-        el.appendChild(sizeSpan);
+        const kikakuSpan = document.createElement('span');
+        kikakuSpan.textContent = leftKikakuText;
+        kikakuSpan.style.cssText = 'font-size:0.56rem;color:#888;text-align:center;overflow:hidden;white-space:nowrap;';
+        el.appendChild(kikakuSpan);
 
         const mainSpan = document.createElement('span');
         mainSpan.textContent = carCodeLabel;
@@ -1577,17 +1573,11 @@
         }
         el.appendChild(mainSpan);
 
-        const shapeSpan = document.createElement('span');
-        shapeSpan.textContent = leftShapeText;
-        shapeSpan.style.cssText = 'font-size:0.56rem;color:#888;text-align:center;overflow:hidden;white-space:nowrap;';
-        el.appendChild(shapeSpan);
         const usageNote = usage ? `この車は${usage.am ? '午前' : '午後'}は使用中です。${usage.am ? '午後' : '午前'}のみ配置できます` : '';
-        el.title = [usageNote, (leftSizeText || leftShapeText) ? [leftSizeText, c.car_code, leftShapeText].filter(Boolean).join(' ') : ''].filter(Boolean).join('\n');
-        // 車両サイズ・車両タイプマスタで色が設定されていれば、盤面の車番セルと同じ色分けをここにも反映する
-        const leftSizeColor  = c.car_size  ? carTypeColorMap['size|'  + c.car_size]  : null;
-        const leftShapeColor = c.car_shape ? carTypeColorMap['shape|' + c.car_shape] : null;
-        if (leftSizeColor) el.style.background = lightenColor(leftSizeColor, 0.55);
-        if (leftShapeColor) el.style.borderLeft = '4px solid ' + leftShapeColor;
+        el.title = [usageNote, leftKikakuText ? [leftKikakuText, c.car_code].filter(Boolean).join(' ') : ''].filter(Boolean).join('\n');
+        // 枠の色は、車両規格ではなく、その車が所属する部署の色をそのまま使う
+        const bushoColor = c.busho_code ? masters.bushoMap[c.busho_code]?.color_h : null;
+        if (bushoColor) el.style.background = lightenColor(bushoColor, 0.55);
         el.draggable = canEdit();
         el.dataset.type = 'car';
         el.dataset.code = c.car_code;
@@ -2411,45 +2401,34 @@
           span.appendChild(tag);
           span.appendChild(document.createTextNode(displayName));
         } else if (field === 'car_code') {
-          // 車番のセルには、車両マスタに登録された「車両サイズ」「車両タイプ」があれば、
-          // 車番の両脇に小さく表示する
+          // 車番のセルには、車両マスタに登録された「車両規格」があれば、車番の横に小さく表示する
           const carInfo = masters.carMap[value];
-          const sizeText  = carInfo?.car_size  ? (carTypeAbbrMap['size|'  + carInfo.car_size]  || carInfo.car_size)  : '';
-          const shapeText = carInfo?.car_shape ? (carTypeAbbrMap['shape|' + carInfo.car_shape] || carInfo.car_shape) : '';
-          // 車両サイズ・車両タイプマスタで色が設定されていれば、枠の見た目に反映する
-          // （サイズ＝背景を薄く色付け、タイプ＝左側の太い線）。設定がなければ何もしない
-          const sizeColor  = carInfo?.car_size  ? carTypeColorMap['size|'  + carInfo.car_size]  : null;
-          const shapeColor = carInfo?.car_shape ? carTypeColorMap['shape|' + carInfo.car_shape] : null;
-          if (sizeColor) box.style.background = lightenColor(sizeColor, 0.55);
-          if (shapeColor) box.style.borderLeft = '4px solid ' + shapeColor;
-          if (sizeText || shapeText) {
-            // 「サイズ・車番・タイプ」の3つの枠を、サイズ・タイプの有無にかかわらず
-            // 常に同じ幅（固定ピクセル）にする。幅を内容に合わせて伸び縮みさせると、
-            // 行ごとに車番の位置がずれたり、縮みすぎて車番が消えたりするため、
-            // 必ず3枠とも幅を固定し、それぞれの枠の中だけで中央ぞろえにする
+          const kikakuText = carInfo?.car_size ? (carTypeAbbrMap[carInfo.car_size] || carInfo.car_size) : '';
+          // 枠の色は、車両規格ではなく、その車が所属する部署の色をそのまま使う
+          const bushoColor = carInfo?.busho_code ? masters.bushoMap[carInfo.busho_code]?.color_h : null;
+          if (bushoColor) box.style.background = lightenColor(bushoColor, 0.55);
+          if (kikakuText) {
+            // 「規格・車番」の2つの枠を、規格の有無にかかわらず常に同じ幅（固定ピクセル）にする。
+            // 幅を内容に合わせて伸び縮みさせると、行ごとに車番の位置がずれたり、
+            // 縮みすぎて車番が消えたりするため、必ず2枠とも幅を固定し、それぞれの枠の中だけで中央ぞろえにする
             span.style.display = 'grid';
-            span.style.gridTemplateColumns = '16px 42px 10px'; // 車番は最大5文字（例：1234A）になることがあるため、真ん中の枠を少し広めにする
+            span.style.gridTemplateColumns = '16px 42px'; // 車番は最大5文字（例：1234A）になることがあるため、右の枠を広めにする
             span.style.alignItems = 'center';
-            // この3枠の合計はいつも同じ幅（62px）なので、枠全体をセルの中央に置く。
+            // この2枠の合計はいつも同じ幅なので、枠全体をセルの中央に置く。
             // flex:1のままだとセル全体に引き伸ばされてしまうので、中身の幅ぴったりに戻す
             span.style.flexGrow = '0';
             span.style.flexShrink = '0';
-            span.title = [sizeText, displayName, shapeText].filter(Boolean).join(' ');
+            span.title = [kikakuText, displayName].filter(Boolean).join(' ');
 
-            const sizeSpan = document.createElement('span');
-            sizeSpan.textContent = sizeText;
-            sizeSpan.style.cssText = 'font-size:0.56rem;color:#888;text-align:center;overflow:hidden;white-space:nowrap;';
-            span.appendChild(sizeSpan);
+            const kikakuSpan = document.createElement('span');
+            kikakuSpan.textContent = kikakuText;
+            kikakuSpan.style.cssText = 'font-size:0.56rem;color:#888;text-align:center;overflow:hidden;white-space:nowrap;';
+            span.appendChild(kikakuSpan);
 
             const mainLine = document.createElement('span');
             mainLine.textContent = displayName;
             mainLine.style.cssText = 'font-size:0.78rem;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
             span.appendChild(mainLine);
-
-            const shapeSpan = document.createElement('span');
-            shapeSpan.textContent = shapeText;
-            shapeSpan.style.cssText = 'font-size:0.56rem;color:#888;text-align:center;overflow:hidden;white-space:nowrap;';
-            span.appendChild(shapeSpan);
           } else {
             span.textContent = displayName;
           }
