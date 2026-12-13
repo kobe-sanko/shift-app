@@ -1565,7 +1565,13 @@
 
         const mainSpan = document.createElement('span');
         mainSpan.textContent = carCodeLabel;
-        mainSpan.style.cssText = 'text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+        // 車番は数字4桁が基本で、その幅に合わせて枠を作っている。「ダイコー」のように
+        // 数字以外の名前が入っている車は、同じ幅だと文字が収まらず省略されてしまうため、
+        // 文字の種類・長さに応じて少し小さめの文字サイズにする（見切れを防ぐ）
+        const plainLabel = carCodeLabel.replace(/^(午前|午後) /, '');
+        const isPlainNumeric = /^\d+[A-Za-z]?$/.test(plainLabel);
+        const mainFontSize = isPlainNumeric ? '' : (plainLabel.length >= 5 ? '0.56rem' : '0.64rem');
+        mainSpan.style.cssText = `text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;${mainFontSize ? 'font-size:' + mainFontSize + ';' : ''}`;
         el.appendChild(mainSpan);
 
         const shapeSpan = document.createElement('span');
