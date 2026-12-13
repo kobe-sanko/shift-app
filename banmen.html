@@ -2473,6 +2473,14 @@
         delBtn.style.cssText = 'position:absolute;top:0;right:1px;font-size:0.55rem;line-height:1;padding:0;';
         box.appendChild(span);
         box.appendChild(delBtn);
+      } else if (gyomuCode === '配送' && (field === 'driver' || field === 'jyoshu1')) {
+        // 空欄のときは、何番目の枠か分かるように「運転1」「助手1」のように薄く表示しておく
+        // （ドラッグで配置する場所の目印。実際の値ではないのでドラッグはできない）
+        const label = (field === 'driver' ? '運転' : '助手') + rowNo;
+        const ph = document.createElement('span');
+        ph.textContent = label;
+        ph.style.cssText = 'color:#bbb;font-size:0.68rem;pointer-events:none;';
+        box.appendChild(ph);
       }
 
 
