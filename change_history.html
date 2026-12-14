@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>変更履歴</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="common.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: sans-serif; margin: 0 auto; padding: 10px; background: #f5f5f5; max-width: 900px; }
+    h1 { font-size: 1.2rem; text-align: center; margin: 8px 0; }
+    .back { display: block; text-align: center; margin-bottom: 8px; color: #4a90e2; text-decoration: none; }
+    .date-nav { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 10px; }
+    .date-nav button { background: #444; color: white; border: none; border-radius: 4px; padding: 5px 12px; cursor: pointer; font-size: 1rem; }
+    .date-nav button:hover { background: #666; }
+    .date-label { font-size: 1.05rem; font-weight: bold; min-width: 170px; text-align: center; }
+    .date-nav input[type="date"] { position: absolute; opacity: 0; width: 0; height: 0; }
+
+    .filter-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 10px; }
+    .filter-btn { padding: 4px 12px; border: none; border-radius: 4px; cursor: pointer; font-size: 0.85rem; background: #777; color: white; opacity: 0.4; }
+    .filter-btn.active { outline: 3px solid #333; font-weight: bold; opacity: 1; }
+
+    table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.1); font-size: 0.82rem; }
+    th { background: #333; color: white; padding: 7px 6px; text-align: center; }
+    td { padding: 6px; border-bottom: 1px solid #f0f0f0; text-align: center; }
+    tr:hover td { background: #f7fbff; }
+    td.left { text-align: left; }
+    .action-badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 0.72rem; font-weight: bold; color: white; }
+    .action-配置   { background: #27ae60; }
+    .action-削除   { background: #e74c3c; }
+    .action-再作成 { background: #e67e22; }
+
+    .loading { text-align: center; padding: 20px; color: #888; }
+    .empty-msg { text-align: center; padding: 20px; color: #aaa; }
+    .no-access { text-align: center; padding: 40px; color: #c0392b; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h1>🕘 変更履歴</h1>
+  <a class="back" href="index.html">← メニューへ</a>
+
+  <div id="guard-area"></div>
+
+  <div id="main-area" style="display:none">
+    <div class="date-nav">
+      <button onclick="changeDate(-1)">◀</button>
+      <span class="date-label" id="date-label">読込中...</span>
+      <button onclick="changeDate(1)">▶</button>
+      <button onclick="document.getElementById('date-picker').showPicker()" style="background:#444;">📅</button>
+      <input type="date" id="date-picker" onchange="onDatePicked(this.value)">
+    </div>
+
+    <div class="filter-row" id="screen-filter-row"></div>
+
+    <div id="loading" class="loading">読み込み中...</div>
+    <div id="body-area" style="display:none">
+      <table id="main-table">
+        <thead>
+          <tr>
+            <th style="width:70px">時刻</th>
+            <th style="width:90px">担当者</th>
+            <th style="width:70px">画面</th>
+            <th style="width:70px">操作</th>
+            <th>対象</th>
+            <th>詳細</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <div id="empty-msg" class="empty-msg" style="display:none">この日の変更履歴はありません</div>
+    </div>
+  </div>
+
+  <script>
+    let currentDate = new Date();
+    let rows = [];
+    let selectedScreens = new Set(); // 空＝全部表示
+
+    async function init() {
+      // 変更履歴は、PC権限（管理者）がある人だけ見られるようにする
+      if (!isAdmin()) {
+        document.getElementById('guard-area').innerHTML =
+          '<div class="no-access">このページを見るには管理者権限が必要です</div>';
+        return;
+      }
+      document.getElementById('main-area').style.display = '';
+      await loadData();
+    }
+
+    function getDateStr(d) {
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+    function getDateLabel(d) {
+      const wds = ['日','月','火','水','木','金','土'];
+      return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日（${wds[d.getDay()]}）`;
+    }
+    function changeDate(delta) {
+      currentDate.setDate(currentDate.getDate() + delta);
+      loadData();
+    }
+    function onDatePicked(str) {
+      if (!str) return;
+      const [y, m, d] = str.split('-').map(Number);
+      currentDate = new Date(y, m - 1, d);
+      loadData();
+    }
+
+    async function loadData() {
+      document.getElementById('loading').style.display = 'block';
+      document.getElementById('body-area').style.display = 'none';
+      document.getElementById('date-label').textContent = getDateLabel(currentDate);
+
+      const dayStart = new Date(currentDate); dayStart.setHours(0, 0, 0, 0);
+      const dayEnd = new Date(currentDate); dayEnd.setHours(23, 59, 59, 999);
+
+      const { data, error } = await sb.from('shift_change_log')
+        .select('*')
+        .gte('created_at', dayStart.toISOString())
+        .lte('created_at', dayEnd.toISOString())
+        .order('created_at', { ascending: false });
+
+      rows = data || [];
+      if (error) console.error('変更履歴の読み込みに失敗しました', error);
+
+      buildScreenFilter();
+      renderBody();
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('body-area').style.display = '';
+    }
+
+    function buildScreenFilter() {
+      const row = document.getElementById('screen-filter-row');
+      row.innerHTML = '';
+      const screens = [...new Set(rows.map(r => r.screen || '（不明）'))];
+      if (selectedScreens.size === 0) screens.forEach(s => selectedScreens.add(s));
+      screens.forEach(s => {
+        const btn = document.createElement('button');
+        btn.className = 'filter-btn' + (selectedScreens.has(s) ? ' active' : '');
+        btn.textContent = s;
+        btn.onclick = () => {
+          if (selectedScreens.has(s)) selectedScreens.delete(s); else selectedScreens.add(s);
+          btn.classList.toggle('active');
+          renderBody();
+        };
+        row.appendChild(btn);
+      });
+    }
+
+    function formatTime(iso) {
+      const d = new Date(iso);
+      return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+    }
+
+    function renderBody() {
+      const tbody = document.getElementById('tbody');
+      tbody.innerHTML = '';
+      const target = rows.filter(r => selectedScreens.has(r.screen || '（不明）'));
+
+      document.getElementById('empty-msg').style.display = target.length === 0 ? '' : 'none';
+      document.getElementById('main-table').style.display = target.length === 0 ? 'none' : '';
+
+      target.forEach(r => {
+        const tr = document.createElement('tr');
+        const actionClass = 'action-' + (r.action || '');
+        tr.innerHTML = `
+          <td>${formatTime(r.created_at)}</td>
+          <td>${r.staff_name || r.staff_code || '－'}</td>
+          <td>${r.screen || '－'}</td>
+          <td><span class="action-badge ${actionClass}">${r.action || '－'}</span></td>
+          <td class="left">${r.target || '－'}</td>
+          <td class="left">${r.detail || ''}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    init();
+  </script>
+</body>
+</html>
