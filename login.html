@@ -50,8 +50,26 @@
 
   <script>
     let pendingAuthData = null; // 初期パスワードでログイン成功した人のデータ（変更画面で使う）
+    let pendingPassword = null; // 変更画面で「現在のパスワード」として使うため、一時的に覚えておく
 
-    function enterApp(data) {
+    // 保管庫（Supabase）の「裏口」関数（staff-login）を呼び出す。
+    // ここでパスワードの確認と、本当のログイン状態（セッション）の発行をまとめて行う
+    async function callStaffLogin(body) {
+      const res = await fetch(SUPABASE_URL + '/functions/v1/staff-login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + SUPABASE_KEY,
+          'apikey': SUPABASE_KEY,
+        },
+        body: JSON.stringify(body),
+      });
+      let data;
+      try { data = await res.json(); } catch (e) { data = {}; }
+      return { ok: res.ok, data };
+    }
+
+    async function enterApp(data) {
       if (!data) return;
       // 「ログイン状態を保存する」にチェックがあればlocalStorage（ブラウザを閉じても消えない）、
       // なければ今まで通りsessionStorage（ブラウザ・タブを閉じると消える）に保存する
@@ -63,6 +81,12 @@
       // 誰でもログインできる。PC権限（is_admin）は、各画面での「作成・修正できるかどうか」の判定に使う
       store.setItem('shiftAppAuth', JSON.stringify({ code: data.staff_code, name: data.name, isAdmin: !!data.is_admin }));
       store.setItem('shiftAppAuthTime', String(Date.now()));
+
+      // 保管庫側の「本当のログイン」も、今回発行されたものに切り替える
+      if (data.session) {
+        await sb.auth.setSession({ access_token: data.session.access_token, refresh_token: data.session.refresh_token });
+      }
+
       // もともと見ようとしていた画面（?returnで渡ってきたもの。スマホのホーム画面アイコンなど）があれば、
       // ログイン後はトップ画面を経由せず、そのままその画面に進む
       const params = new URLSearchParams(location.search);
@@ -83,66 +107,33 @@
 
       btn.disabled = true;
       btn.textContent = '確認中…';
-      const { data, error } = await sb.from('shift_staff')
-        .select('staff_code, name, retired, is_admin, password, password_salt, must_change_password')
-        .eq('staff_code', code)
-        .maybeSingle();
+      const { ok, data } = await callStaffLogin({ action: 'login', staff_code: code, password: pw });
       btn.disabled = false;
       btn.textContent = 'ログイン';
 
-      if (error || !data || data.retired) {
-        err.textContent = '社員コードが見つかりません';
+      if (!ok) {
+        if (data.error === 'bad_password') {
+          err.textContent = 'パスワードが正しくありません';
+        } else if (data.error === 'no_password') {
+          err.textContent = 'パスワードが未設定です。管理者に設定を依頼してください';
+        } else {
+          err.textContent = '社員コードが見つかりません';
+        }
         err.style.display = 'block';
         return;
-      }
-
-      if (!data.password) {
-        err.textContent = 'パスワードが未設定です。管理者に設定を依頼してください';
-        err.style.display = 'block';
-        return;
-      }
-
-      // パスワードの確認方法は2通りある：
-      // ・password_saltがある人（すでにハッシュ化済み）→ 同じソルトでハッシュ化して比較
-      // ・password_saltがない人（まだ昔のまま、生の文字列で保存されている）→ そのまま比較し、
-      //   一致していたらこの場でハッシュ化して保存し直す（次回からはハッシュ化された状態になる）
-      let needsMigration = false;
-      if (data.password_salt) {
-        const hash = await hashPassword(pw, data.password_salt);
-        if (hash !== data.password) {
-          err.textContent = 'パスワードが正しくありません';
-          err.style.display = 'block';
-          return;
-        }
-      } else {
-        if (pw !== data.password) {
-          err.textContent = 'パスワードが正しくありません';
-          err.style.display = 'block';
-          return;
-        }
-        needsMigration = true;
       }
 
       // 初期パスワード（社員コードと同じ）のままなら、変更画面に進む
-      const isDefaultPassword = data.must_change_password != null
-        ? data.must_change_password
-        : (pw === data.staff_code); // must_change_passwordの列がまだない場合の後方互換
-      if (isDefaultPassword) {
-        pendingAuthData = data;
-        pendingAuthData._migrateFromPlainPassword = needsMigration;
+      if (data.status === 'needs_change') {
+        pendingAuthData = data.staff;
+        pendingPassword = pw;
         document.getElementById('login-box').style.display = 'none';
         document.getElementById('change-box').style.display = '';
         document.getElementById('new-pw1').focus();
         return;
       }
 
-      // まだハッシュ化されていない人は、ログインできたこのタイミングでハッシュ化して保存し直す
-      if (needsMigration) {
-        const rec = await makePasswordRecord(pw);
-        await sb.from('shift_staff').update({ ...rec, must_change_password: false }).eq('staff_code', data.staff_code);
-      }
-
-      enterApp(data);
+      enterApp(Object.assign({}, data.staff, { session: data.session }));
     }
 
     async function doChangePassword() {
@@ -170,25 +161,29 @@
 
       btn.disabled = true;
       btn.textContent = '変更中…';
-      const rec = await makePasswordRecord(pw1);
-      const { error } = await sb.from('shift_staff')
-        .update({ ...rec, must_change_password: false })
-        .eq('staff_code', pendingAuthData.staff_code);
+      const { ok, data } = await callStaffLogin({
+        action: 'changePassword',
+        staff_code: pendingAuthData.staff_code,
+        oldPassword: pendingPassword,
+        newPassword: pw1,
+      });
       btn.disabled = false;
       btn.textContent = '変更してログイン';
 
-      if (error) {
-        err.textContent = '変更に失敗しました: ' + error.message;
+      if (!ok) {
+        err.textContent = '変更に失敗しました: ' + (data.error || '');
         err.style.display = 'block';
         return;
       }
 
-      enterApp(pendingAuthData);
+      enterApp(Object.assign({}, data.staff, { session: data.session }));
     }
 
-    document.getElementById('skip-link').onclick = (e) => {
+    document.getElementById('skip-link').onclick = async (e) => {
       e.preventDefault();
-      enterApp(pendingAuthData);
+      // 「あとで変更する」を選んだ場合も、今のパスワードのままでログインを完了させる必要がある
+      const { ok, data } = await callStaffLogin({ action: 'login', staff_code: pendingAuthData.staff_code, password: pendingPassword, skipChange: true });
+      if (ok) enterApp(Object.assign({}, data.staff, { session: data.session }));
     };
   </script>
 </body>

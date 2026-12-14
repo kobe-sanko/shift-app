@@ -57,9 +57,26 @@ async function makePasswordRecord(password) {
 }
 
 // ============================================================
-// 簡易ログインチェック（社員コードでログイン）
+// 保管庫（Supabase）接続設定
+// ※ ログインチェック（このすぐ下）でも使うので、先にここで作っておく
 // ============================================================
-(function () {
+
+const SUPABASE_URL = 'https://ztswbtiualzlmqffjgus.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp0c3didGl1YWx6bG1xZmZqZ3VzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIwNzEwNTAsImV4cCI6MjA5NzY0NzA1MH0.fOZFEe1RCMMjSpiWF7xqg3wCPhn6atiqfavkrO-3UIg';
+
+// Supabaseクライアント
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// ============================================================
+// 簡易ログインチェック（社員コードでログイン）
+//
+// 画面に名前を表示したり、操作できるかどうかを判定するための「表示用」の
+// チェックはこれまで通りブラウザの中だけで行う。
+// ただし、実際にデータの読み書きができるかどうかは、保管庫（Supabase）側の
+// 鍵（RLS）が見ている「本当のログイン（Supabaseのセッション）」で決まる。
+// ここでは、その「本当のログイン」が切れていないかも合わせて確認する。
+// ============================================================
+(async function () {
   const isLoginPage = /\/login\.html$/.test(location.pathname) || location.pathname.endsWith('login.html');
 
   // ログインしなくても見られる画面（ログイン画面のみ。それ以外は全画面でログインを必須にする）
@@ -87,6 +104,20 @@ async function makePasswordRecord(password) {
     const returnTo = location.pathname.split('/').pop() + location.search;
     location.href = 'login.html?return=' + encodeURIComponent(returnTo);
     return;
+  }
+
+  // 表示用のログイン状態（上のauthRaw）とは別に、保管庫側が見ている「本当のログイン」
+  // （Supabaseのセッション）が残っているかどうかも確認する。
+  // これが切れている（またはそもそも無い）と、画面には何か表示されていても
+  // データの読み書きは全てできない状態になってしまうので、ログイン画面に戻す。
+  if (!isPublicPage) {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) {
+      clearAuthStorage();
+      const returnTo = location.pathname.split('/').pop() + location.search;
+      location.href = 'login.html?return=' + encodeURIComponent(returnTo);
+      return;
+    }
   }
 
   // ここまで来た＝有効なログイン状態なので、「今、操作した」ことにして期限を延ばす
@@ -128,9 +159,10 @@ async function makePasswordRecord(password) {
           bar.style.marginRight = 'auto';
         }
       }
-      document.getElementById('shiftAppLogoutLink').onclick = (e) => {
+      document.getElementById('shiftAppLogoutLink').onclick = async (e) => {
         e.preventDefault();
         clearAuthStorage();
+        await sb.auth.signOut();
         location.href = 'login.html';
       };
       // この帯の高さを覚えておき、画面全体の高さ計算（100vh基準のもの）が
@@ -210,16 +242,6 @@ async function logChange(screen, action, target, detail) {
     console.error('変更履歴の記録に失敗しました', e);
   }
 }
-
-// ============================================================
-// 保管庫（Supabase）接続設定
-// ============================================================
-
-const SUPABASE_URL = 'https://ztswbtiualzlmqffjgus.supabase.co';
-const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp0c3didGl1YWx6bG1xZmZqZ3VzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIwNzEwNTAsImV4cCI6MjA5NzY0NzA1MH0.fOZFEe1RCMMjSpiWF7xqg3wCPhn6atiqfavkrO-3UIg';
-
-// Supabaseクライアント
-const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 // ============================================================
 // 共通ユーティリティ関数
