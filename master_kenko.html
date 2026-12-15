@@ -7,7 +7,10 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="common.js"></script>
   <style>
-    body { font-family: sans-serif; margin: 0 auto; padding: 10px; background: #f5f5f5; max-width: 700px; }
+    /* 一部のブラウザでは<body>に直接 margin:0 auto / max-width を指定しても
+       中央に寄らないことがあるため、中身をpage-wrapで囲んで中央寄せする */
+    body { font-family: sans-serif; margin: 0; padding: 0; background: #f5f5f5; }
+    #page-wrap { max-width: 700px; margin: 0 auto; padding: 10px; }
     h1 { font-size: 1.2rem; text-align: center; margin: 10px 0; }
     h2 { font-size: 1rem; margin: 18px 0 8px; }
     .back { display: block; text-align: center; margin: 8px 0; color: #4a90e2; text-decoration: none; width: fit-content; margin-left: auto; margin-right: auto; }
@@ -21,17 +24,17 @@
     .filter-btn { padding: 4px 12px; border: none; border-radius: 4px; cursor: pointer; font-size: 0.85rem; }
     .filter-btn.active { outline: 3px solid #333; font-weight: bold; }
 
-    .form-box { background: #e8f4fd; border-radius: 8px; padding: 8px; margin-bottom: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
-    .form-table { width: 100%; display: flex; flex-wrap: wrap; gap: 4px; align-items: flex-end; }
-    .form-cell { display: block; }
-    .form-cell label { display: block; font-size: 0.75rem; color: #666; text-align: center; margin-bottom: 3px; }
-    .form-cell input, .form-cell select {
+    .form-box { background: #e8f4fd; border-radius: 8px; padding: 8px 0; margin-bottom: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+    /* 下の「健診状況一覧」表と列幅・並び順を揃えるため、フォームも同じ<table>構造にする */
+    .form-input-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    .form-input-table td { padding: 6px 4px; text-align: center; vertical-align: bottom; }
+    .form-input-table label { display: block; font-size: 0.75rem; color: #666; text-align: center; margin-bottom: 3px; }
+    .form-input-table input, .form-input-table select {
       width: 100%; font-size: 0.85rem; padding: 4px 2px;
       border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; text-align: center;
     }
-    .btn-row { display: flex; gap: 6px; margin-top: 6px; }
     button { font-size: 0.85rem; padding: 5px 12px; border: none; border-radius: 4px; cursor: pointer; color: white; }
-    .btn-add    { background: #4a90e2; }
+    .btn-add    { background: #4a90e2; width: 100%; }
 
     table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.1); font-size: 0.85rem; table-layout: fixed; margin-bottom: 16px; }
     th { background: #eee; padding: 7px 4px; text-align: center; border-bottom: 1px solid #ddd; }
@@ -44,6 +47,7 @@
   </style>
 </head>
 <body>
+  <div id="page-wrap">
 
   <div class="desc">
     🩺 社員ごとに健診日を登録します。登録した日がまだ来ていなければ「今回の健診日」として表示し、その日を過ぎると自動で「前回の健診日」に変わります。日が過ぎたあと、次の健診日が決まったら、新しく登録してください。
@@ -57,21 +61,27 @@
   <div class="filter-row" id="filter-row">
     <button class="filter-btn active" style="background:#555;color:white" onclick="filterByBusho('',this)">全員</button>
   </div>
-  <!-- 入力フォーム -->
+  <!-- 入力フォーム（下の「健診状況一覧」表と同じ列幅・並び順にして、列の位置を揃える） -->
   <div class="form-box">
-    <div class="form-table">
-      <div class="form-cell" style="width:160px">
-        <label>社員</label>
-        <select id="f_staff" onchange="onStaffChange()"><option value="">-- 選択 --</option></select>
-      </div>
-      <div class="form-cell" style="width:150px">
-        <label>健診日</label>
-        <input type="date" id="f_date">
-      </div>
-    </div>
-    <div class="btn-row">
-      <button class="btn-add" onclick="addRow()">登録</button>
-    </div>
+    <table class="form-input-table">
+      <colgroup>
+        <col><col style="width:140px"><col style="width:140px">
+      </colgroup>
+      <tr>
+        <td>
+          <label>社員</label>
+          <select id="f_staff" onchange="onStaffChange()"><option value="">-- 選択 --</option></select>
+        </td>
+        <td>
+          <label>&nbsp;</label>
+          <button class="btn-add" onclick="addRow()">登録</button>
+        </td>
+        <td>
+          <label>健診日</label>
+          <input type="date" id="f_date">
+        </td>
+      </tr>
+    </table>
   </div>
   </div>
 
@@ -83,11 +93,15 @@
       <button id="btn-missing-only" onclick="toggleMissingOnly()" style="background:#e74c3c;font-size:0.75rem;padding:4px 10px;">未登録のみ表示</button>
     </h2>
     <table>
+      <colgroup>
+        <col><col style="width:140px"><col style="width:140px">
+      </colgroup>
       <thead>
-        <tr><th>氏名</th><th style="width:140px">前回の健診日</th><th style="width:140px">今回の健診日</th></tr>
+        <tr><th>氏名</th><th>前回の健診日</th><th>今回の健診日</th></tr>
       </thead>
       <tbody id="kenko-alert-tbody"></tbody>
     </table>
+  </div>
   </div>
 
   <script>

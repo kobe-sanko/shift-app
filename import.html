@@ -280,6 +280,7 @@
       }
 
       setMsg(table, `✅ ${records.length}件を取り込みました`, 'ok');
+      logChange('データインポート', '取込', label, `${mode === 'replace' ? '全部変更' : '追加のみ'}・${records.length}件取り込み`);
       fileInput.value = '';
       document.getElementById(`row-${table}-filename`).textContent = '（未選択）';
       document.getElementById(`row-${table}-btn`).disabled = true;

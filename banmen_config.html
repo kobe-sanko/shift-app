@@ -636,6 +636,8 @@
         if (insErr) { showMsg('保存に失敗しました（登録エラー）: ' + insErr.message, 'err'); return; }
       }
 
+      const boardLabel = currentBoard === 2 ? '企業物流課' : '宅配業務課';
+      logChange('盤面設定', '更新', boardLabel, records.length + '件の設定を保存');
       showMsg('保存しました！', 'ok');
       await loadConfig(); // 再読み込みして画面を最新化
     }

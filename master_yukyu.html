@@ -7,7 +7,10 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="common.js"></script>
   <style>
-    body { font-family: sans-serif; margin: 0 auto; padding: 10px; background: #f5f5f5; max-width: 760px; }
+    /* 一部のブラウザでは<body>に直接 margin:0 auto / max-width を指定しても
+       中央に寄らないことがあるため、中身をpage-wrapで囲んで中央寄せする */
+    body { font-family: sans-serif; margin: 0; padding: 0; background: #f5f5f5; }
+    #page-wrap { max-width: 760px; margin: 0 auto; padding: 10px; }
     h1 { font-size: 1.2rem; text-align: center; margin: 10px 0; }
     h2 { font-size: 1rem; margin: 18px 0 8px; display: flex; align-items: center; gap: 10px; }
     .back { display: block; text-align: center; margin: 8px 0; color: #4a90e2; text-decoration: none; width: fit-content; margin-left: auto; margin-right: auto; }
@@ -21,17 +24,17 @@
     .filter-btn { padding: 4px 12px; border: none; border-radius: 4px; cursor: pointer; font-size: 0.85rem; }
     .filter-btn.active { outline: 3px solid #333; font-weight: bold; }
 
-    .form-box { background: #eafaf1; border-radius: 8px; padding: 8px; margin-bottom: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
-    .form-table { width: 100%; display: flex; flex-wrap: wrap; gap: 4px; align-items: flex-end; }
-    .form-cell { display: block; }
-    .form-cell label { display: block; font-size: 0.75rem; color: #666; text-align: center; margin-bottom: 3px; }
-    .form-cell input, .form-cell select {
-      width: 100%; font-size: 0.85rem; padding: 4px 2px;
-      border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; text-align: center;
+    .form-box { background: #eafaf1; border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+    /* 登録フォームは「社員」「入社日」「取得」「付与」の4行に分ける */
+    .yukyu-form-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .yukyu-form-row:last-of-type { margin-bottom: 0; }
+    .yukyu-form-row .yukyu-label { width: 100px; flex-shrink: 0; font-size: 0.8rem; color: #555; text-align: right; }
+    .yukyu-form-row input, .yukyu-form-row select {
+      flex: 1; min-width: 0; font-size: 0.85rem; padding: 5px 6px;
+      border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;
     }
-    .btn-row { display: flex; gap: 6px; margin-top: 6px; }
     button { font-size: 0.85rem; padding: 5px 12px; border: none; border-radius: 4px; cursor: pointer; color: white; }
-    .btn-add    { background: #27ae60; }
+    .btn-add    { background: #27ae60; flex-shrink: 0; width: 72px; }
 
     table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.1); font-size: 0.85rem; table-layout: fixed; margin-bottom: 16px; }
     th { background: #eee; padding: 7px 4px; text-align: center; border-bottom: 1px solid #ddd; }
@@ -44,9 +47,10 @@
   </style>
 </head>
 <body>
+  <div id="page-wrap">
 
   <div class="desc">
-    🌴 有休は入社日によって付与日・付与日数がバラバラなので、社員ごとに「付与した日・日数」と「取った日」を、それぞれ登録します。残り日数は「付与した日数の合計」から「取った日数の合計」を引いて計算します。
+    🌴 有休が増えるタイミング（入社日から6か月後、1年6か月後…）になったら、会社から知らされた「残り日数」を登録してください。それ以外の月は、登録し直す必要はありません。「有給の残り日数」の一覧は、一番新しく登録した残り日数から、その後に取った日数を自動で引いて計算します。下の一覧の「入社日」を登録しておくと、次に残り日数を登録すべきタイミングが近づいたときに、上のお知らせに表示されます。
   </div>
 
   <div class="sticky-header">
@@ -57,31 +61,30 @@
   <div class="filter-row" id="filter-row">
     <button class="filter-btn active" style="background:#555;color:white" onclick="filterByBusho('',this)">全員</button>
   </div>
-  <!-- 入力フォーム -->
+  <!-- 入力フォーム：社員選択、入社日登録、取得登録、付与登録の4行に分ける -->
   <div class="form-box">
-    <div class="form-table">
-      <div class="form-cell" style="width:160px">
-        <label>社員</label>
-        <select id="f_staff" onchange="onStaffChange()"><option value="">-- 選択 --</option></select>
-      </div>
-      <div class="form-cell" style="width:110px">
-        <label>種別</label>
-        <select id="f_kind" onchange="onKindChange()">
-          <option value="取得">取得（休んだ日）</option>
-          <option value="付与">付与（増えた日）</option>
-        </select>
-      </div>
-      <div class="form-cell" style="width:150px">
-        <label id="f_date_label">取得した日</label>
-        <input type="date" id="f_date">
-      </div>
-      <div class="form-cell" id="f_days_cell" style="width:90px;display:none">
-        <label>付与日数</label>
-        <input type="number" min="1" id="f_days" placeholder="例：10">
-      </div>
+    <div class="yukyu-form-row">
+      <div class="yukyu-label">社員</div>
+      <select id="f_staff" onchange="onStaffChange()"><option value="">-- 選択 --</option></select>
     </div>
-    <div class="btn-row">
-      <button class="btn-add" onclick="addRow()">登録</button>
+    <div class="yukyu-form-row">
+      <div class="yukyu-label">🏷️ 入社日</div>
+      <input type="date" id="f_hire_date_inline">
+      <button class="btn-add" onclick="saveHireDate()">登録</button>
+    </div>
+    <div class="yukyu-form-row">
+      <div class="yukyu-label">🌴 取得した日</div>
+      <input type="date" id="f_toku_date">
+      <button class="btn-add" onclick="addTokuRow()">登録</button>
+    </div>
+    <div class="yukyu-form-row">
+      <div class="yukyu-label">📅 付与：対象月</div>
+      <input type="month" id="f_fuyo_month">
+      <input type="number" min="0" id="f_fuyo_days" placeholder="残り日数">
+      <button class="btn-add" onclick="addFuyoRow()">登録</button>
+    </div>
+    <div style="font-size:0.75rem;color:#555;text-align:center;margin-top:8px;">
+      💡 「取得」＝有休を<b>使った</b>日を登録／「付与」＝<b>有休が増えるタイミングだけ</b>、会社から伝えられた残り日数を登録（増えない月は登録不要）
     </div>
   </div>
   </div>
@@ -89,10 +92,16 @@
   <div id="loading" class="loading">読み込み中...</div>
   <div id="main-content" style="display:none">
 
-    <h2>📊 有給の残り日数（本日時点）</h2>
+    <h2>⏰ 付与タイミングのお知らせ</h2>
+    <div id="yukyu-alert-box" style="margin-bottom:16px;"></div>
+
+    <h2>📊 有給の残り日数</h2>
     <table>
+      <colgroup>
+        <col style="width:100px"><col style="width:110px"><col style="width:130px"><col style="width:110px"><col style="width:110px">
+      </colgroup>
       <thead>
-        <tr><th>氏名</th><th style="width:90px">付与合計</th><th style="width:90px">取得合計</th><th style="width:90px">残り</th></tr>
+        <tr><th>氏名</th><th>入社日</th><th>月初の残り</th><th>その後の取得</th><th>月末の残り</th></tr>
       </thead>
       <tbody id="yukyu-tbody"></tbody>
     </table>
@@ -102,17 +111,21 @@
       <input type="month" id="f_ym" onchange="renderTable()" style="width:140px;font-size:0.85rem;padding:3px 4px;border:1px solid #ccc;border-radius:4px;">
     </h2>
     <table>
+      <colgroup>
+        <col style="width:110px"><col><col style="width:70px"><col style="width:70px"><col style="width:70px">
+      </colgroup>
       <thead>
         <tr>
-          <th style="width:110px">日付</th>
+          <th>日付</th>
           <th>氏名</th>
-          <th style="width:70px">種別</th>
-          <th style="width:70px">日数</th>
-          <th style="width:70px">操作</th>
+          <th>種別</th>
+          <th>日数</th>
+          <th>操作</th>
         </tr>
       </thead>
       <tbody id="tbody"></tbody>
     </table>
+  </div>
   </div>
 
   <script>
@@ -127,7 +140,6 @@
       buildFilterButtons();
       buildStaffSelect();
       lockMasterFormIfNeeded();
-      onKindChange();
       // 登録一覧の初期表示は今月にしておく
       const now = new Date();
       document.getElementById('f_ym').value = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
@@ -171,16 +183,15 @@
 
     function pickStaffToForm(staffCode) {
       document.getElementById('f_staff').value = staffCode;
+      onStaffChange();
     }
 
-    // 種別（取得／付与）で、日付のラベルと「付与日数」欄の表示を切り替える
-    function onKindChange() {
-      const isGrant = document.getElementById('f_kind').value === '付与';
-      document.getElementById('f_date_label').textContent = isGrant ? '付与した日' : '取得した日';
-      document.getElementById('f_days_cell').style.display = isGrant ? '' : 'none';
+    // 社員を選んだときに、入社日の入力欄に、その人の今の入社日を表示する
+    function onStaffChange() {
+      const staffCode = document.getElementById('f_staff').value;
+      const staff = masters.staffMap[staffCode];
+      document.getElementById('f_hire_date_inline').value = (staff && staff.hire_date) || '';
     }
-
-    function onStaffChange() {}
 
     function toDateStr(v) { return (v || '').replaceAll('-', ''); }
     function formatDateLabel(v) {
@@ -190,6 +201,108 @@
     function todayStr() {
       const d = new Date();
       return `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+    }
+    function toInputDateValue(v) {
+      if (!v || v.length !== 8) return '';
+      return `${v.slice(0,4)}-${v.slice(4,6)}-${v.slice(6,8)}`;
+    }
+    // YYYYMMDD → <input type=month>に入れられるYYYY-MM
+    function toInputMonthValue(v) {
+      if (!v || v.length < 6) return '';
+      return `${v.slice(0,4)}-${v.slice(4,6)}`;
+    }
+    // 「付与」は日付そのものに意味がなく「どの月の報告か」だけが大事なので、
+    // 一覧表示では日にちを付けず「○年○月分」と表示する
+    function formatMonthLabel(v) {
+      if (!v || v.length < 6) return v || '－';
+      return `${v.slice(0,4)}年${parseInt(v.slice(4,6))}月分`;
+    }
+
+    // ===== 有給の「付与タイミング」の計算 =====
+    // 法律で決まっている標準の付与スケジュール（入社日からの月数と、週5日以上勤務の人の付与日数）。
+    // 6か月後:10日、1年6か月後:11日、2年6か月後:12日、3年6か月後:14日、4年6か月後:16日、5年6か月後:18日、
+    // それ以降は6年6か月後から毎年20日。
+    const YUKYU_SCHEDULE_MONTHS = [6, 18, 30, 42, 54, 66];
+    const YUKYU_FULLTIME_DAYS  = [10, 11, 12, 14, 16, 18];
+
+    function strToDate(s) { return new Date(parseInt(s.slice(0,4)), parseInt(s.slice(4,6)) - 1, parseInt(s.slice(6,8))); }
+    function dateToStr(d) { return `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`; }
+    function addDaysStr(s, days) { const d = strToDate(s); d.setDate(d.getDate() + days); return dateToStr(d); }
+    function addMonthsToHireDate(hireDateIso, months) {
+      // hireDateIso: 社員マスタの入社日（例："2020-04-01"）
+      const d = new Date(hireDateIso);
+      d.setMonth(d.getMonth() + months);
+      return dateToStr(d);
+    }
+
+    // 入社日と、直前に登録済みの「付与」日から、次に付与すべきタイミング（日付・おすすめ日数）を求める
+    function getNextYukyuMilestone(hireDateIso, lastGrantDateStr) {
+      if (!hireDateIso) return null;
+      const milestones = [];
+      YUKYU_SCHEDULE_MONTHS.forEach((m, i) => {
+        milestones.push({ date: addMonthsToHireDate(hireDateIso, m), days: YUKYU_FULLTIME_DAYS[i] });
+      });
+      // 6年6か月以降は、毎年20日（念のため20年分くらい先まで用意しておく）
+      for (let y = 0; y < 20; y++) {
+        milestones.push({ date: addMonthsToHireDate(hireDateIso, 66 + y * 12), days: 20 });
+      }
+      milestones.sort((a, b) => a.date.localeCompare(b.date));
+      const after = lastGrantDateStr || '00000000';
+      return milestones.find(m => m.date > after) || null;
+    }
+
+    // ===== 付与タイミングのお知らせ =====
+    function renderYukyuAlerts() {
+      const box = document.getElementById('yukyu-alert-box');
+      const today = todayStr();
+      const warnLimit = addDaysStr(today, 30); // 30日前からお知らせする
+
+      const items = [];
+      filteredStaffs().forEach(s => {
+        if (!s.hire_date) return;
+        const grantDates = rows.filter(r => r.staff_code === s.staff_code && r.category === '有給付与').map(r => r.date).sort();
+        const lastGrant = grantDates.length ? grantDates[grantDates.length - 1] : null;
+        const next = getNextYukyuMilestone(s.hire_date, lastGrant);
+        if (!next) return;
+        if (next.date <= warnLimit) items.push({ staff: s, next });
+      });
+      items.sort((a, b) => a.next.date.localeCompare(b.next.date));
+
+      if (items.length === 0) {
+        box.innerHTML = '<div class="empty-msg" style="background:white;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,0.1);">今のところ、付与タイミングが近い人はいません</div>';
+        return;
+      }
+
+      const rowsHtml = items.map(item => {
+        const s = item.staff;
+        const isOverdue = item.next.date <= today;
+        const color = isOverdue ? { bg: '#fdecea', col: '#c0392b', label: '期限が過ぎています' } : { bg: '#fdebd0', col: '#935116', label: 'もうすぐです' };
+        return `
+          <tr style="cursor:pointer" title="押すと、上の登録フォームに入力します" onclick="pickGrantToForm('${s.staff_code}','${item.next.date}')">
+            <td>${s.name || s.staff_code}</td>
+            <td>${formatDateLabel(item.next.date)}</td>
+            <td><span class="badge" style="background:${color.bg};color:${color.col}">${color.label}</span></td>
+          </tr>`;
+      }).join('');
+
+      box.innerHTML = `
+        <table style="margin-bottom:0">
+          <thead><tr><th>氏名</th><th style="width:140px">付与予定日</th><th style="width:140px">状態</th></tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+        <div style="font-size:0.75rem;color:#555;text-align:center;margin-top:4px;">
+          💡 お知らせの行を押すと、登録フォームに社員・日付が自動で入ります。会社に確認した「その時点の残り日数」を入力して登録してください
+        </div>`;
+    }
+
+    // お知らせの行を押したときに、登録フォームに社員・対象月を自動で入力する
+    // （残り日数は会社から報告される数字なので、ここでは自動入力しない）
+    function pickGrantToForm(staffCode, dateStr) {
+      document.getElementById('f_staff').value = staffCode;
+      onStaffChange();
+      document.getElementById('f_fuyo_month').value = toInputMonthValue(dateStr);
+      document.getElementById('f_fuyo_days').value = '';
+      document.getElementById('f_fuyo_days').focus();
     }
 
     async function loadRows() {
@@ -202,33 +315,79 @@
     }
 
     function renderAll() {
+      renderYukyuAlerts();
       renderYukyu();
       renderTable();
     }
 
-    // ===== 有給の残り日数（本日時点：付与合計 － 取得合計） =====
+    // ===== 有給の残り日数の計算 =====
+    // 有休は「有休が増えるタイミング」（入社日から6か月後、1年6か月後…）のときだけ、
+    // 会社から新しい残り日数が知らされるので、そのときだけ登録し直せばよい。
+    // それ以外の月は、一番新しく登録した「残り日数」から、その後に取得した日数を引けば、
+    // 自動で今の残り日数が求まる（毎月登録し直す必要はない）
+    function calcYukyuRemain(staffCode) {
+      const staffRows = rows.filter(r => r.staff_code === staffCode);
+      const grants = staffRows.filter(r => r.category === '有給付与').sort((a, b) => a.date.localeCompare(b.date));
+      if (grants.length === 0) return null; // まだ一度も登録されていない
+      const last = grants[grants.length - 1];
+      const baselineDays = last.days || 0;
+      const usedAfter = staffRows.filter(r => r.category === '有給' && r.date > last.date).length;
+      return { baselineDate: last.date, baselineDays, usedAfter, remain: baselineDays - usedAfter };
+    }
+
     function renderYukyu() {
       const tbody = document.getElementById('yukyu-tbody');
       tbody.innerHTML = '';
 
       filteredStaffs().forEach(s => {
-        const staffRows = rows.filter(r => r.staff_code === s.staff_code);
-        const granted = staffRows.filter(r => r.category === '有給付与').reduce((sum, r) => sum + (r.days || 0), 0);
-        const used = staffRows.filter(r => r.category === '有給').length;
-        const remain = granted - used;
-        const remainColor = remain < 0 ? { bg: '#fdecea', col: '#c0392b' } : { bg: '#d4edda', col: '#155724' };
+        const info = calcYukyuRemain(s.staff_code);
         const tr = document.createElement('tr');
         tr.style.cursor = 'pointer';
         tr.title = '押すと、上の登録フォームの「社員」にこの人を入れます';
         tr.onclick = () => pickStaffToForm(s.staff_code);
-        tr.innerHTML = `
-          <td>${s.name || s.staff_code}</td>
-          <td>${granted}日</td>
-          <td>${used}日</td>
-          <td><span class="badge" style="background:${remainColor.bg};color:${remainColor.col}">${remain}日</span></td>
-        `;
+        const hireDateText = s.hire_date ? formatDateLabel(s.hire_date.replaceAll('-', '')) : '<span style="color:#aaa;">未登録</span>';
+        if (!info) {
+          tr.innerHTML = `
+            <td>${s.name || s.staff_code}</td>
+            <td>${hireDateText}</td>
+            <td colspan="2" style="color:#aaa;">未登録です</td>
+            <td><span class="badge" style="background:#eee;color:#888;">未登録</span></td>
+          `;
+        } else {
+          const remainColor = info.remain < 0 ? { bg: '#fdecea', col: '#c0392b' } : { bg: '#d4edda', col: '#155724' };
+          tr.innerHTML = `
+            <td>${s.name || s.staff_code}</td>
+            <td>${hireDateText}</td>
+            <td>${info.baselineDays}日</td>
+            <td>${info.usedAfter}日</td>
+            <td><span class="badge" style="background:${remainColor.bg};color:${remainColor.col}">${info.remain}日</span></td>
+          `;
+        }
         tbody.appendChild(tr);
       });
+    }
+
+    // 上の登録フォームの「入社日」行の、登録ボタンが押されたときに呼ばれる
+    async function saveHireDate() {
+      const staffCode = document.getElementById('f_staff').value;
+      if (!staffCode) { showMsg('社員を選んでください', 'err'); return; }
+      const value = document.getElementById('f_hire_date_inline').value;
+      await updateHireDate(staffCode, value);
+    }
+
+    // 入社日の変更を保存する（有給の付与タイミング計算に使う）
+    async function updateHireDate(staffCode, value) {
+      if (!canEdit()) { showMsg('閲覧のみモードのため変更できません', 'err'); return; }
+      const { error } = await sb.from('shift_staff').update({ hire_date: value || null }).eq('staff_code', staffCode);
+      if (error) { showMsg('入社日の更新に失敗しました: ' + error.message, 'err'); return; }
+      const staff = masters.staffMap[staffCode];
+      if (staff) staff.hire_date = value || null;
+      const idx = activeStaffs.findIndex(s => s.staff_code === staffCode);
+      if (idx >= 0) activeStaffs[idx].hire_date = value || null;
+      const who = staff ? (staff.name || staffCode) : staffCode;
+      logChange('有給管理', '更新', `社員「${who}」の入社日を${value ? formatDateLabel(value.replaceAll('-', '')) : '未設定'}に変更`);
+      showMsg('入社日を更新しました', 'ok');
+      renderAll();
     }
 
     // ===== 登録一覧（選んだ年月のものだけ表示） =====
@@ -254,10 +413,10 @@
         const k = KIND_COLOR[r.category] || { bg: '#eee', col: '#555', label: r.category };
         const tr = document.createElement('tr');
         tr.innerHTML = `
-          <td>${formatDateLabel(r.date)}</td>
+          <td>${r.category === '有給付与' ? formatMonthLabel(r.date) : formatDateLabel(r.date)}</td>
           <td style="cursor:pointer" title="押すと、上の登録フォームの「社員」にこの人を入れます">${staff ? (staff.name || staff.staff_code) : r.staff_code}</td>
           <td><span class="badge" style="background:${k.bg};color:${k.col}">${k.label}</span></td>
-          <td>${r.category === '有給付与' ? (r.days || 0) + '日' : '1日'}</td>
+          <td>${r.category === '有給付与' ? '残り' + (r.days || 0) + '日' : '1日'}</td>
           <td><button class="btn-del-row" onclick="deleteRow(${r.id})">削除</button></td>
         `;
         tr.querySelector('td:nth-child(2)').onclick = () => pickStaffToForm(r.staff_code);
@@ -265,37 +424,65 @@
       });
     }
 
-    async function addRow() {
+    // 「取得した日」の行の登録ボタン
+    async function addTokuRow() {
       if (!canEdit()) { showMsg('閲覧のみモードのため登録できません', 'err'); return; }
       const staffCode = document.getElementById('f_staff').value;
-      const kind = document.getElementById('f_kind').value; // 取得 or 付与
-      const dateStr = toDateStr(document.getElementById('f_date').value);
       if (!staffCode) { showMsg('社員を選んでください', 'err'); return; }
-      if (!dateStr) { showMsg('日付を選んでください', 'err'); return; }
+      const rawValue = document.getElementById('f_toku_date').value;
+      if (!rawValue) { showMsg('日付を選んでください', 'err'); return; }
+      const dateStr = toDateStr(rawValue);
 
-      const category = kind === '付与' ? '有給付与' : '有給';
-      let days = null;
-      if (kind === '付与') {
-        days = parseInt(document.getElementById('f_days').value);
-        if (!days || days <= 0) { showMsg('付与日数を入力してください', 'err'); return; }
-      } else {
-        if (rows.some(r => r.staff_code === staffCode && r.category === '有給' && r.date === dateStr)) {
-          showMsg('その人・その日の取得はすでに登録されています', 'err');
-          return;
-        }
+      if (rows.some(r => r.staff_code === staffCode && r.category === '有給' && r.date === dateStr)) {
+        showMsg('その人・その日の取得はすでに登録されています', 'err');
+        return;
       }
 
-      const { error } = await sb.from('shift_kenko_yukyu').insert({ staff_code: staffCode, category, date: dateStr, days });
+      const { error } = await sb.from('shift_kenko_yukyu').insert({ staff_code: staffCode, category: '有給', date: dateStr, days: null });
       if (error) { showMsg('登録に失敗しました: ' + error.message, 'err'); return; }
       const staff = masters.staffMap[staffCode];
       const who = staff ? (staff.name || staffCode) : staffCode;
-      logChange('有給管理', '追加', `社員「${who}」${kind}${formatDateLabel(dateStr)}${days ? `（${days}日）` : ''}`);
+      logChange('有給管理', '追加', `社員「${who}」取得${formatDateLabel(dateStr)}`);
 
-      // 「取得」のときだけ、業務シフト・盤面にもその日「有休」として反映する
-      if (kind === '取得') {
-        await syncToGyomuShift(staffCode, dateStr, '902');
+      // 業務シフト・盤面にも、その日「有休」として反映する
+      await syncToGyomuShift(staffCode, dateStr, '902');
+
+      document.getElementById('f_toku_date').value = '';
+      showMsg('登録しました', 'ok');
+      await loadRows();
+    }
+
+    // 「付与」の行の登録ボタン
+    async function addFuyoRow() {
+      if (!canEdit()) { showMsg('閲覧のみモードのため登録できません', 'err'); return; }
+      const staffCode = document.getElementById('f_staff').value;
+      if (!staffCode) { showMsg('社員を選んでください', 'err'); return; }
+      const rawMonth = document.getElementById('f_fuyo_month').value;
+      if (!rawMonth) { showMsg('対象月を選んでください', 'err'); return; }
+      // <input type=month>（例："2026-11"）の値を、1日の日付として保存する
+      const dateStr = toDateStr(rawMonth) + '01';
+
+      const daysInput = document.getElementById('f_fuyo_days').value;
+      const days = daysInput === '' ? NaN : parseInt(daysInput);
+      if (isNaN(days) || days < 0) { showMsg('残り日数を入力してください', 'err'); return; }
+
+      // 同じ人・同じ月の「付与」がすでにあれば、新しく登録するのではなく上書きする
+      let existingId = null;
+      const existing = rows.find(r => r.staff_code === staffCode && r.category === '有給付与' && r.date.slice(0, 6) === dateStr.slice(0, 6));
+      if (existing) {
+        if (!confirm(`${formatMonthLabel(dateStr)}の残り日数は、すでに${existing.days}日で登録されています。\n${days}日に登録し直しますか？`)) return;
+        existingId = existing.id;
       }
 
+      const error = existingId
+        ? (await sb.from('shift_kenko_yukyu').update({ days }).eq('id', existingId)).error
+        : (await sb.from('shift_kenko_yukyu').insert({ staff_code: staffCode, category: '有給付与', date: dateStr, days })).error;
+      if (error) { showMsg('登録に失敗しました: ' + error.message, 'err'); return; }
+      const staff = masters.staffMap[staffCode];
+      const who = staff ? (staff.name || staffCode) : staffCode;
+      logChange('有給管理', '追加', `社員「${who}」付与${formatMonthLabel(dateStr)}（残り${days}日）`);
+
+      document.getElementById('f_fuyo_days').value = '';
       showMsg('登録しました', 'ok');
       await loadRows();
     }
@@ -326,11 +513,12 @@
       const staff0 = target ? masters.staffMap[target.staff_code] : null;
       const who = staff0 ? (staff0.name || target.staff_code) : (target ? target.staff_code : '');
       const kindLabel = target && target.category === '有給付与' ? '付与' : '取得';
-      if (!confirm(`「${who}」さんの${target ? formatDateLabel(target.date) : ''}の${kindLabel}記録を削除しますか？`)) return;
+      const targetDateLabel = target ? (target.category === '有給付与' ? formatMonthLabel(target.date) : formatDateLabel(target.date)) : '';
+      if (!confirm(`「${who}」さんの${targetDateLabel}の${kindLabel}記録を削除しますか？`)) return;
       const { error } = await sb.from('shift_kenko_yukyu').delete().eq('id', id);
       if (error) { showMsg('削除に失敗しました: ' + error.message, 'err'); return; }
       if (target) {
-        logChange('有給管理', '削除', `社員「${who}」${kindLabel}${formatDateLabel(target.date)}`);
+        logChange('有給管理', '削除', `社員「${who}」${kindLabel}${targetDateLabel}`);
       }
       showMsg('削除しました', 'ok');
       await loadRows();
