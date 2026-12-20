@@ -582,10 +582,43 @@
     let currentLoadId = 0;    // 日付を素早く切り替えたときに、古い読み込みの結果を無視するための番号
     let carTypeAbbrMap = {};  // 車両規格の名前 → 略称（車両規格マスタのabbr。車番セルの表示を短くするため）
 
+    // ===== スマホでの「未確定プレビュー」許可（特定の人のスマホだけ、確定前でも見られるようにする） =====
+    // 合言葉そのものはコード（GitHub上で誰でも読める）には書かず、その合言葉のハッシュ値だけを書いておく。
+    // 一度でも正しい合言葉付きのURLを開けば、その端末のブラウザに許可が記録され、以後URLなしでも見られる。
+    const MOBILE_PREVIEW_HASH = '4d0bb6d653f6f4a553623459293e9da70a2f32bff1c531008d619fec02cbbec2';
+    const MOBILE_PREVIEW_STORAGE_KEY = 'shiftAppMobilePreviewAllowed';
+
+    async function sha256Hex(str) {
+      const data = new TextEncoder().encode(str);
+      const digest = await crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    // URLに ?preview=合言葉 が付いていて、それが正しければ、この端末に許可を記録する
+    async function checkMobilePreviewUnlock() {
+      const params = new URLSearchParams(location.search);
+      const given = params.get('preview');
+      if (given) {
+        const hash = await sha256Hex(given);
+        if (hash === MOBILE_PREVIEW_HASH) {
+          localStorage.setItem(MOBILE_PREVIEW_STORAGE_KEY, '1');
+        }
+        // 合言葉はURLの履歴やブックマークに残したくないので、確認後はアドレスバーから消す
+        params.delete('preview');
+        const newSearch = params.toString();
+        history.replaceState(null, '', location.pathname + (newSearch ? '?' + newSearch : ''));
+      }
+    }
+
+    function hasMobilePreviewUnlock() {
+      return localStorage.getItem(MOBILE_PREVIEW_STORAGE_KEY) === '1';
+    }
+
     // ===== 初期化 =====
     async function init() {
       const params = new URLSearchParams(location.search);
       currentBoard = params.get('board') === '2' ? 2 : 1;
+      await checkMobilePreviewUnlock();
       updateBoardTabs();
       masters = await loadMasters();
       buildGroupColorMap();
@@ -935,7 +968,7 @@
       // 盤面が表示されたあとで、重複していた枠があればその場で配置先を選べる通知を出す
       // （スマホでまだ確定していない日を隠しているときは、新しい通知は出さない）。
       // 前の日付の重複通知がそのまま残らないよう、重複がない日・出さない日でも必ずリセットする
-      const shouldShowConflicts = !(isMobileWidth() && !dayIsComplete);
+      const shouldShowConflicts = !(isMobileWidth() && !dayIsComplete && !hasMobilePreviewUnlock());
       // 重複の通知は、今見ている盤面（宅配業務課／企業物流課）に関係があるものだけを出す。
       // 業務シフトの重複は全所属分まとめて検出しているので、ここで今の盤面の所属だけに絞り込む
       const currentBoardBushoCodes = new Set(configData.map(c => c.busho_code));
@@ -967,7 +1000,7 @@
     function applyMobileLockIfNeeded() {
       const notice = document.getElementById('not-complete-notice');
       const mainLayout = document.getElementById('main-layout');
-      if (isMobileWidth() && !dayIsComplete) {
+      if (isMobileWidth() && !dayIsComplete && !hasMobilePreviewUnlock()) {
         notice.style.display = 'block';
         mainLayout.style.display = 'none';
       } else {
