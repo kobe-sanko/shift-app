@@ -1597,14 +1597,11 @@
 
         const mainSpan = document.createElement('span');
         mainSpan.textContent = carCodeLabel;
-        if (isPlainNumeric) {
-          mainSpan.style.cssText = 'text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
-        } else {
-          // 数字以外の車番（安藤号など）は、中央ぞろえだと枠に入りきらない分が
-          // 左右どちらからともなく消えてしまうため、左ぞろえ＋少し小さい文字の1行表示にする。
-          // これで少なくとも左側の文字から読めなくなることはなく、収まらない分だけ右端が「…」になる
-          mainSpan.style.cssText = 'text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:0.66rem;';
-        }
+        // 数字でも漢字でも、車番は必ず左ぞろえにして書き出しの位置をいつも同じにする
+        // （盤面のメイン表と同じ揃え方）。漢字などの車番は文字が広いため少し小さくする
+        mainSpan.style.cssText = isPlainNumeric
+          ? 'text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'
+          : 'text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:0.66rem;';
         el.appendChild(mainSpan);
 
         const usageNote = usage ? `この車は${usage.am ? '午前' : '午後'}は使用中です。${usage.am ? '午後' : '午前'}のみ配置できます` : '';
@@ -2448,14 +2445,15 @@
             //
             // ただし、協力会社の車などで「安藤号」のような漢字の車番を使うと、
             // 漢字は数字より1文字あたりの幅が広いため、中央ぞろえのまま枠に収まりきらず
-            // 左側の文字が見えなくなってしまう。数字だけの車番（例：1234A）かどうかで
-            // 枠の広さと文字の揃え方を変え、漢字でも欠けずに表示できるようにする。
+            // 左側の文字が見えなくなってしまう。また、数字の車番は中央ぞろえ・漢字の車番は左ぞろえ、
+            // のように揃え方を変えると、行によって車番の書き出し位置がずれて見えてしまう。
+            // そこで、数字でも漢字でも車番は必ず左ぞろえにし、書き出しの位置を常に揃える。
+            // 文字が多い車番だけ、枠からはみ出さないよう少し小さい文字にする。
             const isPlainNumericCar = /^\d+[A-Za-z]?$/.test(displayName);
             span.style.display = 'grid';
-            span.style.gridTemplateColumns = isPlainNumericCar ? '16px 42px' : '16px 54px';
-            // 漢字の車番は左ぞろえにするため、規格欄とすき間なくくっついて見えないように、
-            // 2つの欄の間に少しだけすき間を入れる（数字の車番は中央ぞろえのままなので今まで通り）
-            span.style.columnGap = isPlainNumericCar ? '0' : '3px';
+            span.style.gridTemplateColumns = '16px 54px';
+            // 規格欄と車番欄がくっついて見えないように、2つの欄の間に少しだけすき間を入れる
+            span.style.columnGap = '3px';
             span.style.alignItems = 'center';
             // この2枠の合計はいつも同じ幅なので、枠全体をセルの中央に置く。
             // flex:1のままだとセル全体に引き伸ばされてしまうので、中身の幅ぴったりに戻す
@@ -2470,10 +2468,10 @@
 
             const mainLine = document.createElement('span');
             mainLine.textContent = displayName;
-            // 数字だけの車番は今まで通り中央ぞろえ。漢字などを含む車番は左ぞろえにして、
-            // 枠に入りきらない場合も左側の文字から消えないようにする（はみ出た分は右端が省略される）
+            // 数字でも漢字でも、車番は必ず左ぞろえ（書き出しの位置をいつも同じにする）。
+            // 漢字などの車番は文字が広いため、枠からはみ出さないよう少し小さい文字にする
             mainLine.style.cssText = isPlainNumericCar
-              ? 'font-size:0.78rem;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'
+              ? 'font-size:0.78rem;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'
               : 'font-size:0.68rem;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
             span.appendChild(mainLine);
           } else {
