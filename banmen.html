@@ -144,6 +144,14 @@
       width: 13px; cursor: pointer; font-weight: bold; color: #c0392b; font-size: 0.65rem;
     }
     .memo-del:hover { color: #e74c3c; }
+    .memo-color-input {
+      flex-shrink: 0; align-self: flex-start;
+      width: 13px; height: 13px; margin-top: 2px;
+      padding: 0; border: 1px solid rgba(0,0,0,0.3); border-radius: 2px;
+      cursor: pointer; background: none;
+    }
+    .memo-color-input::-webkit-color-swatch-wrapper { padding: 0; }
+    .memo-color-input::-webkit-color-swatch { border: none; border-radius: 1px; }
     .memo-box textarea {
       flex: 1; min-width: 0; border: none; outline: none; resize: none;
       background: transparent; font-size: 0.75rem; font-family: inherit;
@@ -1809,7 +1817,9 @@
       box.style.top = (m.pos_y || 0) + 'px';
       box.style.width = (m.width || 120) + 'px';
       box.style.height = (m.height || 20) + 'px';
-      box.style.background = m.color || '#fff9c4';
+      const memoColor = m.color || '#fff9c4';
+      box.style.background = memoColor;
+      box.style.color = getTextColor(memoColor);
       box.dataset.id = m.id;
 
       let dragHandle = null;
@@ -1821,10 +1831,25 @@
         box.appendChild(dragHandle);
       }
 
+      if (canEdit()) {
+        const colorInput = document.createElement('input');
+        colorInput.type = 'color';
+        colorInput.className = 'memo-color-input';
+        colorInput.title = '背景色を変更';
+        colorInput.value = memoColor.length === 7 ? memoColor : '#fff9c4';
+        colorInput.oninput = () => {
+          box.style.background = colorInput.value;
+          box.style.color = getTextColor(colorInput.value);
+        };
+        colorInput.onchange = () => saveMemoColor(m.id, colorInput.value);
+        box.appendChild(colorInput);
+      }
+
       const ta = document.createElement('textarea');
       ta.value = m.memo_text || '';
       ta.readOnly = !canEdit();
       ta.placeholder = 'メモを入力';
+      ta.style.color = 'inherit';
       ta.oninput = () => scheduleMemoTextSave(m.id, ta.value);
       ta.onblur = () => saveMemoText(m.id, ta.value);
       box.appendChild(ta);
@@ -1862,6 +1887,14 @@
       if (error) { console.error('メモの保存に失敗しました', error); return; }
       if (m) m.memo_text = text;
       logChange('盤面', 'メモ編集', `${getDateLabel(currentDate)} ${currentBoard === 2 ? '企業物流課' : '宅配業務課'}`, text ? text.slice(0, 30) : '(空欄)');
+    }
+
+    async function saveMemoColor(id, color) {
+      const m = memoData.find(x => x.id === id);
+      if (m && m.color === color) return; // 変化がなければ保存しない
+      const { error } = await sb.from('shift_banmen_memo').update({ color }).eq('id', id);
+      if (error) { showMsg('メモの色の変更に失敗しました: ' + error.message, 'err'); return; }
+      if (m) m.color = color;
     }
 
     function startMemoDrag(e, box, m) {
@@ -3920,11 +3953,24 @@
         const posX = m.pos_x || 0;
         const posY = m.pos_y || 0;
 
-        // ちょうど重なっているマスを探す（メモの左寄り・縦方向中央あたりの点で判定）
-        const px = gridRect.left + posX + Math.min(16, width / 2);
-        const py = gridRect.top + posY + height / 2;
-        const el = document.elementFromPoint(px, py);
-        const cellEl = el ? el.closest('.cell-box, .person-box') : null;
+        // ちょうど重なっているマスを探す。メモの左寄り・縦方向中央あたりの点をまず試し、
+        // 見つからなければメモの四隅・中心も順番に試す（メモが小さい、またはマスの境目に
+        // ちょうど乗っている場合などに、1点だけの判定だと見つからず、大まかな位置に
+        // ずれてしまうことがあるため）
+        const samplePoints = [
+          [posX + Math.min(16, width / 2), posY + height / 2],
+          [posX + 2, posY + 2],
+          [posX + width - 2, posY + 2],
+          [posX + 2, posY + height - 2],
+          [posX + width - 2, posY + height - 2],
+          [posX + width / 2, posY + height / 2],
+        ];
+        let cellEl = null;
+        for (const [sx, sy] of samplePoints) {
+          const el = document.elementFromPoint(gridRect.left + sx, gridRect.top + sy);
+          cellEl = el ? el.closest('.cell-box, .person-box') : null;
+          if (cellEl) break;
+        }
         const busho = cellEl?.dataset.busho || null;
         const gyomu = cellEl?.dataset.gyomu || null;
         const cellRow = cellEl ? parseInt(cellEl.dataset.row, 10) : null;
@@ -3949,7 +3995,7 @@
         const colHeight = colRect.height || 1;
         const yFrac = Math.min(Math.max((posY - colTop) / colHeight, 0), 1);
 
-        result.push({ text, width, height, busho, gyomu, row: cellRow, field, col, yFrac });
+        result.push({ text, width, height, color: m.color || '#fff9c4', busho, gyomu, row: cellRow, field, col, yFrac });
       });
 
       if (layer) layer.style.display = prevDisplay || '';
@@ -3957,7 +4003,7 @@
     }
 
     // メモ（付箋）を、セルに文字を入れるのではなく、画像として「図形のように」浮かせて貼り付けるための画像を作る
-    function memoToImageDataUrl(text, width, height) {
+    function memoToImageDataUrl(text, width, height, color) {
       const scale = 2; // 文字がぼやけないように少し大きく描いてから縮小表示する
       const canvas = document.createElement('canvas');
       canvas.width = width * scale;
@@ -3965,10 +4011,11 @@
       const ctx = canvas.getContext('2d');
       ctx.scale(scale, scale);
 
-      // 付箋の背景（角丸の黄色）
+      // 付箋の背景（画面で選んだ色、角丸）
+      const bgColor = color || '#fff9c4';
       const r = 4;
-      ctx.fillStyle = '#fff9c4';
-      ctx.strokeStyle = '#c9a227';
+      ctx.fillStyle = bgColor;
+      ctx.strokeStyle = 'rgba(0,0,0,0.35)';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(r, 0);
@@ -3984,8 +4031,8 @@
       ctx.fill();
       ctx.stroke();
 
-      // 文字（はみ出す分は折り返し、入りきらない分は省略する）
-      ctx.fillStyle = '#5a4a00';
+      // 文字（背景色に合わせて、読みやすい文字色を自動で選ぶ）
+      ctx.fillStyle = getTextColor(bgColor);
       ctx.font = '13px sans-serif';
       ctx.textBaseline = 'top';
       const paddingX = 5, paddingY = 3, lineHeight = 15;
@@ -4117,7 +4164,7 @@
         }
         const width = p.width || 120;
         const height = p.height || 20;
-        const dataUrl = memoToImageDataUrl(p.text, width, height);
+        const dataUrl = memoToImageDataUrl(p.text, width, height, p.color);
         const imageId = workbook.addImage({ base64: dataUrl, extension: 'png' });
         sheet.addImage(imageId, {
           tl: { col: targetCol - 1, row: targetRow - 1 },
