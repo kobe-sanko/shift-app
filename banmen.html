@@ -1586,8 +1586,9 @@
         const isPlainNumeric = /^\d+[A-Za-z]?$/.test(plainLabel);
 
         el.style.display = 'grid';
-        // 車両規格の略称が長くなった（例：2ワG、2S平）ため、規格欄を18pxから少し広げる
-        el.style.gridTemplateColumns = '22px 1fr';
+        // 車両規格の略称が3文字になった（例：2ワG、2S平）ため、規格欄をさらに広げて
+        // 文字が切れないようにする
+        el.style.gridTemplateColumns = '28px 1fr';
         el.style.alignItems = 'center';
         el.style.gap = '2px';
 
@@ -2454,8 +2455,9 @@
             // 文字が多い車番だけ、枠からはみ出さないよう少し小さい文字にする。
             const isPlainNumericCar = /^\d+[A-Za-z]?$/.test(displayName);
             span.style.display = 'grid';
-            // 車両規格の略称が長くなった（例：2ワG、2S平）ため、規格欄を16pxから少し広げる
-            span.style.gridTemplateColumns = '20px 52px';
+            // 車両規格の略称が3文字になった（例：2ワG、2S平）ため、規格欄をさらに広げて
+            // 文字が切れないようにする
+            span.style.gridTemplateColumns = '28px 44px';
             // 規格欄と車番欄がくっついて見えないように、2つの欄の間に少しだけすき間を入れる
             span.style.columnGap = '3px';
             span.style.alignItems = 'center';
