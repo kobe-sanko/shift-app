@@ -1586,13 +1586,16 @@
         const isPlainNumeric = /^\d+[A-Za-z]?$/.test(plainLabel);
 
         el.style.display = 'grid';
-        el.style.gridTemplateColumns = '18px 1fr';
+        // 車両規格の略称が長くなった（例：2ワG、2S平）ため、規格欄を18pxから少し広げる
+        el.style.gridTemplateColumns = '22px 1fr';
         el.style.alignItems = 'center';
         el.style.gap = '2px';
 
         const kikakuSpan = document.createElement('span');
         kikakuSpan.textContent = leftKikakuText;
-        kikakuSpan.style.cssText = 'font-size:0.56rem;color:#222;font-weight:600;text-align:center;overflow:hidden;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff;';
+        // min-width:0をつけないと、グリッドの枠（18px）より中身が長い場合にそのまま
+        // はみ出してしまい、overflow:hiddenが効かずに隣の車番の文字と重なって見えてしまう
+        kikakuSpan.style.cssText = 'font-size:0.56rem;color:#222;font-weight:600;text-align:center;overflow:hidden;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff;min-width:0;';
         el.appendChild(kikakuSpan);
 
         const mainSpan = document.createElement('span');
@@ -1600,8 +1603,8 @@
         // 数字でも漢字でも、車番は必ず左ぞろえにして書き出しの位置をいつも同じにする
         // （盤面のメイン表と同じ揃え方）。漢字などの車番は文字が広いため少し小さくする
         mainSpan.style.cssText = isPlainNumeric
-          ? 'text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:3px;'
-          : 'text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:0.66rem;padding-left:3px;';
+          ? 'text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:3px;min-width:0;'
+          : 'text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:0.66rem;padding-left:3px;min-width:0;';
         el.appendChild(mainSpan);
 
         const usageNote = usage ? `この車は${usage.am ? '午前' : '午後'}は使用中です。${usage.am ? '午後' : '午前'}のみ配置できます` : '';
@@ -2451,7 +2454,8 @@
             // 文字が多い車番だけ、枠からはみ出さないよう少し小さい文字にする。
             const isPlainNumericCar = /^\d+[A-Za-z]?$/.test(displayName);
             span.style.display = 'grid';
-            span.style.gridTemplateColumns = '16px 54px';
+            // 車両規格の略称が長くなった（例：2ワG、2S平）ため、規格欄を16pxから少し広げる
+            span.style.gridTemplateColumns = '20px 52px';
             // 規格欄と車番欄がくっついて見えないように、2つの欄の間に少しだけすき間を入れる
             span.style.columnGap = '3px';
             span.style.alignItems = 'center';
@@ -2463,7 +2467,9 @@
 
             const kikakuSpan = document.createElement('span');
             kikakuSpan.textContent = kikakuText;
-            kikakuSpan.style.cssText = 'font-size:0.56rem;color:#222;font-weight:600;text-align:center;overflow:hidden;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff;';
+            // min-width:0をつけないと、グリッドの枠（16px）より中身が長い場合にそのまま
+            // はみ出してしまい、overflow:hiddenが効かずに隣の車番の文字と重なって見えてしまう
+            kikakuSpan.style.cssText = 'font-size:0.56rem;color:#222;font-weight:600;text-align:center;overflow:hidden;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff;min-width:0;';
             span.appendChild(kikakuSpan);
 
             const mainLine = document.createElement('span');
@@ -2471,8 +2477,8 @@
             // 数字でも漢字でも、車番は必ず左ぞろえ（書き出しの位置をいつも同じにする）。
             // 漢字などの車番は文字が広いため、枠からはみ出さないよう少し小さい文字にする
             mainLine.style.cssText = isPlainNumericCar
-              ? 'font-size:0.78rem;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:3px;'
-              : 'font-size:0.68rem;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:3px;';
+              ? 'font-size:0.78rem;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:3px;min-width:0;'
+              : 'font-size:0.68rem;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:3px;min-width:0;';
             span.appendChild(mainLine);
           } else {
             span.textContent = displayName;
