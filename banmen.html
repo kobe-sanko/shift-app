@@ -564,8 +564,15 @@
     // カードのタイトルをクリックして、その所属を畳んだり開いたりする（タイトルは常に残る）。
     // この切り替えはその場限り（この日・この盤面を見ている間だけ）で、保存はしない。
     // 日付や盤面タブを切り替えると、また「登録があるかどうか」で自動的に判定し直す
+    // ただし、誰かが登録されている所属は、うっかり見えなくなってしまわないよう畳めないようにする
+    // （開く操作はいつでもできる）
     function toggleBushoCollapse(bushoCode) {
-      bushoCollapseOverride.set(bushoCode, !isBushoCollapsed(bushoCode));
+      const willCollapse = !isBushoCollapsed(bushoCode);
+      if (willCollapse && bushoHasAnyData(bushoCode)) {
+        showMsg('この所属にはすでに登録がある人がいるため、畳むことはできません', 'err');
+        return;
+      }
+      bushoCollapseOverride.set(bushoCode, willCollapse);
       buildBoard();
     }
     let todayShiftStaffCodes = new Set(); // 今日の業務シフトに何らかの登録がある社員コード（盤面に自動配置されない種類の登録も含む）
@@ -1965,7 +1972,9 @@
       const header = document.createElement('div');
       header.className = 'busho-header';
       header.style.cssText = `background:${color};color:${getTextColor(color)};position:relative;cursor:pointer;`;
-      header.title = isCollapsed ? 'クリックで開く' : 'クリックで畳む（この端末だけ）';
+      header.title = isCollapsed
+        ? 'クリックで開く'
+        : (bushoHasAnyData(bushoCode) ? '誰か登録されているため畳めません' : 'クリックで畳む（この端末だけ）');
       header.onclick = () => toggleBushoCollapse(bushoCode);
       const nameSpan = document.createElement('span');
       nameSpan.className = 'busho-header-name';
