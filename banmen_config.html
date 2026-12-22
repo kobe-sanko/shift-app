@@ -29,7 +29,7 @@
     .gyomu-input-block.配送 { border-color: #3498db; }
     .gyomu-input-block.倉庫 { border-color: #e67e22; }
     .gyomu-input-block.事務 { border-color: #9b59b6; }
-    .gyomu-input-block.フリー { border-color: #27ae60; }
+    .gyomu-input-block.その他 { border-color: #27ae60; }
     .block-title { font-size: 0.8rem; font-weight: bold; color: #333; }
     .gyomu-input-row { display: flex; gap: 8px; align-items: flex-end; }
     .sub-group { display: flex; flex-direction: column; gap: 2px; }
@@ -55,7 +55,7 @@
     .chip-配送 { background: #3498db; }
     .chip-倉庫 { background: #e67e22; }
     .chip-事務 { background: #9b59b6; }
-    .chip-フリー { background: #27ae60; }
+    .chip-その他 { background: #27ae60; }
     .item-actions { display: flex; gap: 4px; justify-content: flex-end; }
     .btn-move { background: #bbb; color: white; border: none; border-radius: 3px; padding: 3px 7px; cursor: pointer; font-size: 0.72rem; }
     .btn-move:hover { background: #888; }
@@ -78,8 +78,8 @@
   <div id="msg" class="msg"></div>
 
   <div class="desc">
-    📋 <strong>使い方：</strong>所属を選んで、配送・倉庫・事務・フリーそれぞれの人数（枠数）を入力して「追加」。
-    「フリー」は、担当業務を決めずに出勤し、自由に動ける人を置くための枠です。
+    📋 <strong>使い方：</strong>所属を選んで、配送・倉庫・事務・その他それぞれの人数（枠数）を入力して「追加」。
+    「その他」は、配送・倉庫・事務のどれにも当てはまらない人（役職者など）を置くための枠です。
     不要な区分は <strong>0</strong> にしてください。▲▼で表示順を変更できます。最後に「保存」を押してください。
   </div>
 
@@ -126,11 +126,11 @@
           <div class="sub-group"><label>列数</label><input type="number" id="inp-事務-cols" value="2" min="1" max="10"></div>
         </div>
       </div>
-      <div class="gyomu-input-block フリー">
-        <div class="block-title">🙋 フリー</div>
+      <div class="gyomu-input-block その他">
+        <div class="block-title">🙋 その他</div>
         <div class="gyomu-input-row">
-          <div class="sub-group"><label>人数</label><input type="number" id="inp-フリー-rows" value="0" min="0" max="30"></div>
-          <div class="sub-group"><label>列数</label><input type="number" id="inp-フリー-cols" value="2" min="1" max="10"></div>
+          <div class="sub-group"><label>人数</label><input type="number" id="inp-その他-rows" value="0" min="0" max="30"></div>
+          <div class="sub-group"><label>列数</label><input type="number" id="inp-その他-cols" value="2" min="1" max="10"></div>
         </div>
       </div>
       <div style="display:flex;gap:6px;align-items:flex-end;">
@@ -285,11 +285,11 @@
         const rowNo = (rep.row_no ?? 0) + 1;
         const spJun = rep.busho_hyoji_jun ?? 0;
 
-        // 配送・倉庫・事務・フリーのデータを取り出す
+        // 配送・倉庫・事務・その他のデータを取り出す
         const haisou = items.find(r => r.gyomu_code === '配送');
         const soko   = items.find(r => r.gyomu_code === '倉庫');
         const jimu   = items.find(r => r.gyomu_code === '事務');
-        const free   = items.find(r => r.gyomu_code === 'フリー');
+        const free   = items.find(r => r.gyomu_code === 'その他');
 
         const haisouRows   = haisou?.row_count ?? 0;
         const haisouHelper = haisou?.jyoshu_count ?? 0;
@@ -308,7 +308,7 @@
         }
         if (sokoRows > 0) chips += `<span class="gyomu-chip chip-倉庫">倉庫:${sokoRows}人・${sokoCols}列</span>`;
         if (jimuRows > 0) chips += `<span class="gyomu-chip chip-事務">事務:${jimuRows}人・${jimuCols}列</span>`;
-        if (freeRows > 0) chips += `<span class="gyomu-chip chip-フリー">フリー:${freeRows}人・${freeCols}列</span>`;
+        if (freeRows > 0) chips += `<span class="gyomu-chip chip-その他">その他:${freeRows}人・${freeCols}列</span>`;
 
         const div = document.createElement('div');
         div.className = 'config-item';
@@ -417,8 +417,8 @@
       document.getElementById('inp-倉庫-cols').value    = el.dataset.sokoCols || 2;
       document.getElementById('inp-事務-rows').value    = el.dataset.jimuRows || 0;
       document.getElementById('inp-事務-cols').value    = el.dataset.jimuCols || 2;
-      document.getElementById('inp-フリー-rows').value  = el.dataset.freeRows || 0;
-      document.getElementById('inp-フリー-cols').value  = el.dataset.freeCols || 2;
+      document.getElementById('inp-その他-rows').value  = el.dataset.freeRows || 0;
+      document.getElementById('inp-その他-cols').value  = el.dataset.freeCols || 2;
 
       document.getElementById('form-title').textContent = '✏️ 編集中';
       document.getElementById('btn-add').textContent = '更新';
@@ -445,8 +445,8 @@
         sokoCols:     parseInt(document.getElementById('inp-倉庫-cols').value) || 2,
         jimuRows:     parseInt(document.getElementById('inp-事務-rows').value) || 0,
         jimuCols:     parseInt(document.getElementById('inp-事務-cols').value) || 2,
-        freeRows:     parseInt(document.getElementById('inp-フリー-rows').value) || 0,
-        freeCols:     parseInt(document.getElementById('inp-フリー-cols').value) || 2,
+        freeRows:     parseInt(document.getElementById('inp-その他-rows').value) || 0,
+        freeCols:     parseInt(document.getElementById('inp-その他-cols').value) || 2,
       };
     }
 
@@ -545,7 +545,7 @@
       }
       if (v.sokoRows > 0) chips += `<span class="gyomu-chip chip-倉庫">倉庫:${v.sokoRows}人・${v.sokoCols}列</span>`;
       if (v.jimuRows > 0) chips += `<span class="gyomu-chip chip-事務">事務:${v.jimuRows}人・${v.jimuCols}列</span>`;
-      if (v.freeRows > 0) chips += `<span class="gyomu-chip chip-フリー">フリー:${v.freeRows}人・${v.freeCols}列</span>`;
+      if (v.freeRows > 0) chips += `<span class="gyomu-chip chip-その他">その他:${v.freeRows}人・${v.freeCols}列</span>`;
       return chips;
     }
 
@@ -632,7 +632,7 @@
           busho_hyoji_jun: spJun, col_width: 1, sp_jun: 1,
         });
         if (freeRows > 0) records.push({
-          busho_code: bc, gyomu_code: 'フリー', board_no: currentBoard,
+          busho_code: bc, gyomu_code: 'その他', board_no: currentBoard,
           row_count: freeRows, jyoshu_count: freeCols,
           osoban_row: 0,
           hyoji_jun: hyojiJun++, col_no: colNo, row_no: rowNo,
