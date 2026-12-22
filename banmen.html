@@ -227,6 +227,7 @@
     .gyomu-label.haiso { background: #d0e8ff; color: #1a5276; border-left: 3px solid #2980b9; }
     .gyomu-label.souko { background: #fde8c0; color: #784212; border-left: 3px solid #e67e22; }
     .gyomu-label.jimu  { background: #e8d5ff; color: #4a235a; border-left: 3px solid #8e44ad; }
+    .gyomu-label.free  { background: #d4edda; color: #14532d; border-left: 3px solid #27ae60; }
 
     /* ===== 配送テーブル ===== */
     .haiso-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
@@ -2056,7 +2057,7 @@
             // 空で畳んだ状態：いつものラベル（配送／倉庫／事務）だけを表示し、右に「＋」を付ける
             const block = document.createElement('div');
             block.className = 'gyomu-block gyomu-block-collapsed';
-            const labelClass = gyomuName === '配送' ? 'haiso' : gyomuName === '倉庫' ? 'souko' : 'jimu';
+            const labelClass = gyomuName === '配送' ? 'haiso' : gyomuName === '倉庫' ? 'souko' : gyomuName === 'フリー' ? 'free' : 'jimu';
             const label = document.createElement('div');
             label.className = `gyomu-label ${labelClass}`;
             label.textContent = gyomuName;
@@ -2111,7 +2112,7 @@
       block.className = 'gyomu-block';
 
       const gyomuName = cfg.gyomu_code;
-      const labelClass = gyomuName === '配送' ? 'haiso' : gyomuName === '倉庫' ? 'souko' : 'jimu';
+      const labelClass = gyomuName === '配送' ? 'haiso' : gyomuName === '倉庫' ? 'souko' : gyomuName === 'フリー' ? 'free' : 'jimu';
       const label = document.createElement('div');
       label.className = `gyomu-label ${labelClass}`;
       label.textContent = gyomuName;
@@ -3529,7 +3530,7 @@
       let gyomuName;
       if (gyomuCode === '配送') {
         gyomuName = (field === 'driver' ? '運転' : '助手') + rowNo;
-      } else if (gyomuCode === '倉庫' || gyomuCode === '事務') {
+      } else if (gyomuCode === '倉庫' || gyomuCode === '事務' || gyomuCode === 'フリー') {
         gyomuName = gyomuCode;
       } else {
         return null;
@@ -3551,9 +3552,9 @@
         const isDriver = field === 'driver';
         gyomuName = (isDriver ? '運転' : '助手') + rowNo;
         codeSuffix = (isDriver ? '1' : '2') + rowNo;
-      } else if (gyomuCode === '倉庫' || gyomuCode === '事務') {
+      } else if (gyomuCode === '倉庫' || gyomuCode === '事務' || gyomuCode === 'フリー') {
         gyomuName = gyomuCode;
-        codeSuffix = gyomuCode === '倉庫' ? '03' : '04';
+        codeSuffix = gyomuCode === '倉庫' ? '03' : gyomuCode === '事務' ? '04' : '05';
       } else {
         return null;
       }
