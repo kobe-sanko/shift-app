@@ -1600,9 +1600,10 @@
         if (isPlainNumeric) {
           mainSpan.style.cssText = 'text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
         } else {
-          // 数字以外の名前は、そのままだと1行に収まらないことがあるため、文字を少し小さくして
-          // 省略せずに2行まで折り返して全部見えるようにする
-          mainSpan.style.cssText = `text-align:center;overflow:hidden;white-space:normal;word-break:break-all;line-height:1.1;font-size:${plainLabel.length >= 5 ? '0.6rem' : '0.66rem'};`;
+          // 数字以外の車番（安藤号など）は、中央ぞろえだと枠に入りきらない分が
+          // 左右どちらからともなく消えてしまうため、左ぞろえ＋少し小さい文字の1行表示にする。
+          // これで少なくとも左側の文字から読めなくなることはなく、収まらない分だけ右端が「…」になる
+          mainSpan.style.cssText = 'text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:0.66rem;';
         }
         el.appendChild(mainSpan);
 
@@ -2451,7 +2452,10 @@
             // 枠の広さと文字の揃え方を変え、漢字でも欠けずに表示できるようにする。
             const isPlainNumericCar = /^\d+[A-Za-z]?$/.test(displayName);
             span.style.display = 'grid';
-            span.style.gridTemplateColumns = isPlainNumericCar ? '16px 42px' : '16px 56px';
+            span.style.gridTemplateColumns = isPlainNumericCar ? '16px 42px' : '16px 54px';
+            // 漢字の車番は左ぞろえにするため、規格欄とすき間なくくっついて見えないように、
+            // 2つの欄の間に少しだけすき間を入れる（数字の車番は中央ぞろえのままなので今まで通り）
+            span.style.columnGap = isPlainNumericCar ? '0' : '3px';
             span.style.alignItems = 'center';
             // この2枠の合計はいつも同じ幅なので、枠全体をセルの中央に置く。
             // flex:1のままだとセル全体に引き伸ばされてしまうので、中身の幅ぴったりに戻す
