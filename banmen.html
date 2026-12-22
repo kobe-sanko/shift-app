@@ -1600,8 +1600,8 @@
         // 数字でも漢字でも、車番は必ず左ぞろえにして書き出しの位置をいつも同じにする
         // （盤面のメイン表と同じ揃え方）。漢字などの車番は文字が広いため少し小さくする
         mainSpan.style.cssText = isPlainNumeric
-          ? 'text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'
-          : 'text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:0.66rem;';
+          ? 'text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:3px;'
+          : 'text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:0.66rem;padding-left:3px;';
         el.appendChild(mainSpan);
 
         const usageNote = usage ? `この車は${usage.am ? '午前' : '午後'}は使用中です。${usage.am ? '午後' : '午前'}のみ配置できます` : '';
@@ -2471,8 +2471,8 @@
             // 数字でも漢字でも、車番は必ず左ぞろえ（書き出しの位置をいつも同じにする）。
             // 漢字などの車番は文字が広いため、枠からはみ出さないよう少し小さい文字にする
             mainLine.style.cssText = isPlainNumericCar
-              ? 'font-size:0.78rem;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'
-              : 'font-size:0.68rem;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+              ? 'font-size:0.78rem;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:3px;'
+              : 'font-size:0.68rem;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:3px;';
             span.appendChild(mainLine);
           } else {
             span.textContent = displayName;
