@@ -2444,8 +2444,14 @@
             // 「規格・車番」の2つの枠を、規格の有無にかかわらず常に同じ幅（固定ピクセル）にする。
             // 幅を内容に合わせて伸び縮みさせると、行ごとに車番の位置がずれたり、
             // 縮みすぎて車番が消えたりするため、必ず2枠とも幅を固定し、それぞれの枠の中だけで中央ぞろえにする
+            //
+            // ただし、協力会社の車などで「安藤号」のような漢字の車番を使うと、
+            // 漢字は数字より1文字あたりの幅が広いため、中央ぞろえのまま枠に収まりきらず
+            // 左側の文字が見えなくなってしまう。数字だけの車番（例：1234A）かどうかで
+            // 枠の広さと文字の揃え方を変え、漢字でも欠けずに表示できるようにする。
+            const isPlainNumericCar = /^\d+[A-Za-z]?$/.test(displayName);
             span.style.display = 'grid';
-            span.style.gridTemplateColumns = '16px 42px'; // 車番は最大5文字（例：1234A）になることがあるため、右の枠を広めにする
+            span.style.gridTemplateColumns = isPlainNumericCar ? '16px 42px' : '16px 56px';
             span.style.alignItems = 'center';
             // この2枠の合計はいつも同じ幅なので、枠全体をセルの中央に置く。
             // flex:1のままだとセル全体に引き伸ばされてしまうので、中身の幅ぴったりに戻す
@@ -2460,7 +2466,11 @@
 
             const mainLine = document.createElement('span');
             mainLine.textContent = displayName;
-            mainLine.style.cssText = 'font-size:0.78rem;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+            // 数字だけの車番は今まで通り中央ぞろえ。漢字などを含む車番は左ぞろえにして、
+            // 枠に入りきらない場合も左側の文字から消えないようにする（はみ出た分は右端が省略される）
+            mainLine.style.cssText = isPlainNumericCar
+              ? 'font-size:0.78rem;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'
+              : 'font-size:0.68rem;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
             span.appendChild(mainLine);
           } else {
             span.textContent = displayName;
