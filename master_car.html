@@ -121,7 +121,7 @@
 
     // 「車両規格」のプルダウンを、マスタ（shift_car_type、kind='kikaku'）から組み立てる
     async function buildTypeSelects() {
-      const { data, error } = await sb.from('shift_car_type').select('*').eq('kind', 'kikaku').order('id');
+      const { data, error } = await sb.from('shift_car_type').select('*').eq('kind', 'kikaku').order('sort_order', { ascending: true, nullsFirst: false }).order('id');
       if (error) { console.error('車両規格マスタの読み込みに失敗しました', error); return; }
       const kikakuSel = document.getElementById('f_kikaku');
       (data || []).forEach(r => {

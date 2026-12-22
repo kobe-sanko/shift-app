@@ -89,7 +89,7 @@
     }
 
     async function loadRows() {
-      const { data, error } = await sb.from('shift_car_type').select('*').eq('kind', KIND).order('id');
+      const { data, error } = await sb.from('shift_car_type').select('*').eq('kind', KIND).order('sort_order', { ascending: true, nullsFirst: false }).order('id');
       if (error) { showMsg('データの読み込みに失敗しました: ' + error.message, 'err'); return; }
       rows = data || [];
       renderTable();
