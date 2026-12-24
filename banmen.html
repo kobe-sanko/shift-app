@@ -3976,6 +3976,21 @@
         const cellRow = cellEl ? parseInt(cellEl.dataset.row, 10) : null;
         const field = cellEl?.dataset.field || null;
 
+        // マスが見つかった場合：画面で置いた位置が、そのマスの中のどのあたりか
+        // （左から何割・上から何割）を調べておく。あとでエクセルでも同じ割合の位置に
+        // 貼り付けることで、枠の角にぴったり揃えるのではなく、画面で見たままの
+        // 細かい位置を再現する
+        let cellXFrac = null, cellYFrac = null;
+        if (cellEl) {
+          const cRect = cellEl.getBoundingClientRect();
+          const cLeft = cRect.left - gridRect.left;
+          const cTop = cRect.top - gridRect.top;
+          const cWidth = cRect.width || 1;
+          const cHeight = cRect.height || 1;
+          cellXFrac = Math.min(Math.max((posX - cLeft) / cWidth, -1), 2);
+          cellYFrac = Math.min(Math.max((posY - cTop) / cHeight, -1), 2);
+        }
+
         // 大まかな位置（マスが見つからなかった時のフォールバック用）も、念のため一緒に計算しておく
         const centerX = posX + width / 2;
         let bestIdx = 0, bestDist = Infinity;
@@ -3991,11 +4006,14 @@
         const col = Math.min(bestIdx + 1, maxCol);
         const colDiv = colDivs[bestIdx];
         const colRect = colDiv.getBoundingClientRect();
+        const colLeft = colRect.left - gridRect.left;
         const colTop = colRect.top - gridRect.top;
+        const colWidth = colRect.width || 1;
         const colHeight = colRect.height || 1;
+        const xColFrac = Math.min(Math.max((posX - colLeft) / colWidth, 0), 1);
         const yFrac = Math.min(Math.max((posY - colTop) / colHeight, 0), 1);
 
-        result.push({ text, width, height, color: m.color || '#fff9c4', busho, gyomu, row: cellRow, field, col, yFrac });
+        result.push({ text, width, height, color: m.color || '#fff9c4', busho, gyomu, row: cellRow, field, cellXFrac, cellYFrac, col, xColFrac, yFrac });
       });
 
       if (layer) layer.style.display = prevDisplay || '';
@@ -4142,32 +4160,33 @@
       }
 
       // メモ（付箋）を、セルには入れず「図形の挿入」のように、好きな位置に浮かせた画像として貼り付ける。
-      // 画面上でどの枠の近くにあったかが分かったメモは、その枠と同じエクセルのマスに正確に合わせる。
-      // 枠の near くに無かったメモ（カードの外・お休み欄など）だけ、これまで通りの大まかな位置にする
+      // マスの角にぴったり揃えるのではなく、画面でそのマスの中のどのあたりに置かれていたか
+      // （左から何割・上から何割）を、そのままエクセルのマスの中の同じ割合の位置に反映する。
+      // これにより、画面で見たままの細かい位置がエクセルでもできるだけ再現される。
+      // 枠の近くに無かったメモ（カードの外・お休み欄など）だけ、これまで通り大まかな位置にする
       memoCellTargets.forEach(p => {
         let targetCol = null;
         let targetRow = null;
         if (p.busho && p.gyomu && p.row != null && p.field) {
           const mapped = cellRowMap[`${p.busho}|${p.gyomu}|${p.row}|${p.field}`];
           if (mapped != null) {
-            // 一番近いと分かったマスの、ちょうど1つ後ろ（右の列）に貼り付ける
-            // （ぴったり同じマスに重ねるより、少しずらした方がもとの内容が隠れず見やすいため）
-            targetCol = mapped.col + 1;
-            targetRow = mapped.row;
+            targetCol = (mapped.col - 1) + (p.cellXFrac ?? 0);
+            targetRow = (mapped.row - 1) + (p.cellYFrac ?? 0);
           }
         }
         if (targetCol == null) {
           // 枠にうまく対応づけられなかった場合は、画面上の列・おおよその高さから大まかに決める
-          targetCol = groupStartCol[p.col] || 1;
+          // （この場合も、列の中の左右位置・高さの割合はできるだけ反映する）
           const range = rowRangeByCol[p.col] || { start: 2, end: 2 };
-          targetRow = Math.min(Math.max(Math.round(range.start + p.yFrac * (range.end - range.start)), range.start), range.end);
+          targetCol = (groupStartCol[p.col] || 1) - 1 + (p.xColFrac ?? 0);
+          targetRow = (range.start - 1) + p.yFrac * (range.end - range.start);
         }
         const width = p.width || 120;
         const height = p.height || 20;
         const dataUrl = memoToImageDataUrl(p.text, width, height, p.color);
         const imageId = workbook.addImage({ base64: dataUrl, extension: 'png' });
         sheet.addImage(imageId, {
-          tl: { col: targetCol - 1, row: targetRow - 1 },
+          tl: { col: targetCol, row: targetRow },
           ext: { width, height },
         });
       });
