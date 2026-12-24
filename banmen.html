@@ -1846,11 +1846,11 @@
       if (m) m.color = color;
     }
 
-    async function addMemo(bushoCode) {
+    async function addMemo(bushoCode, gyomuCode) {
       if (!canEdit()) { showMsg('閲覧のみモードのため追加できません', 'err'); return; }
       const dateStr = getDateStr(currentDate);
       const insert = {
-        date: dateStr, board_no: currentBoard, busho_code: bushoCode, memo_text: '', color: '#fff9c4',
+        date: dateStr, board_no: currentBoard, busho_code: bushoCode, gyomu_code: gyomuCode, memo_text: '', color: '#fff9c4',
       };
       const { data, error } = await sb.from('shift_banmen_memo').insert(insert).select().single();
       if (error) { showMsg('メモの追加に失敗しました: ' + error.message, 'err'); return; }
@@ -1952,16 +1952,6 @@
       recreateBtn.onclick = (e) => { e.stopPropagation(); recreateBusho(bushoCode); };
       rightGroup.appendChild(recreateBtn);
 
-      // この所属にメモ（付箋）を1つ追加するボタン
-      const memoAddBtn = document.createElement('button');
-      memoAddBtn.type = 'button';
-      memoAddBtn.textContent = '📝';
-      memoAddBtn.title = `${busho?.busho_name || bushoCode}にメモを追加します`;
-      memoAddBtn.className = 'recreate-busho-btn';
-      memoAddBtn.disabled = !canEdit();
-      memoAddBtn.onclick = (e) => { e.stopPropagation(); addMemo(bushoCode); };
-      rightGroup.appendChild(memoAddBtn);
-
       const toggleMark = document.createElement('span');
       toggleMark.className = 'busho-collapse-mark';
       toggleMark.textContent = isCollapsed ? '▶' : '▼';
@@ -1984,7 +1974,8 @@
             r.busho_code === bushoCode && r.gyomu_code === gyomuName &&
             (r.driver || r.jyoshu1 || r.jyoshu2 || r.car_code || r.smaho)
           );
-          const blockIsOpen = hasBlockData || gyomuBlockShowOverride.has(blockKey);
+          const hasBlockMemo = memoData.some(m => m.busho_code === bushoCode && m.gyomu_code === gyomuName);
+          const blockIsOpen = hasBlockData || hasBlockMemo || gyomuBlockShowOverride.has(blockKey);
 
           if (!blockIsOpen) {
             // 空で畳んだ状態：いつものラベル（配送／倉庫／事務）だけを表示し、右に「＋」を付ける
@@ -2033,16 +2024,6 @@
           body.appendChild(block);
         });
 
-        // この所属に貼られたメモ（付箋）があれば、カードの一番下に並べて表示する
-        // （画面に浮かせず、普通にカードの中に並ぶので、スマホでもそのまま見える）
-        const bushoMemos = memoData.filter(m => m.busho_code === bushoCode);
-        if (bushoMemos.length > 0) {
-          const memoList = document.createElement('div');
-          memoList.className = 'card-memo-list';
-          bushoMemos.forEach(m => memoList.appendChild(buildCardMemoBox(m)));
-          body.appendChild(memoList);
-        }
-
         card.appendChild(body);
       }
 
@@ -2059,6 +2040,17 @@
       const label = document.createElement('div');
       label.className = `gyomu-label ${labelClass}`;
       label.textContent = gyomuName;
+
+      // この業務（配送・倉庫・事務など）にメモ（付箋）を追加するボタン
+      const memoAddBtn = document.createElement('button');
+      memoAddBtn.type = 'button';
+      memoAddBtn.textContent = 'メモ';
+      memoAddBtn.title = `${gyomuName}にメモを追加します`;
+      memoAddBtn.className = 'gyomu-block-toggle-btn';
+      memoAddBtn.disabled = !canEdit();
+      memoAddBtn.onclick = (e) => { e.stopPropagation(); addMemo(bushoCode, gyomuName); };
+      label.appendChild(memoAddBtn);
+
       block.appendChild(label);
 
       if (gyomuName === '配送') {
@@ -2066,6 +2058,15 @@
         block.appendChild(table);
       } else {
         block.appendChild(buildPersonGrid(bushoCode, cfg));
+      }
+
+      // この業務に貼られたメモ（付箋）があれば、表のすぐ下に並べて表示する
+      const blockMemos = memoData.filter(m => m.busho_code === bushoCode && m.gyomu_code === gyomuName);
+      if (blockMemos.length > 0) {
+        const memoList = document.createElement('div');
+        memoList.className = 'card-memo-list';
+        blockMemos.forEach(m => memoList.appendChild(buildCardMemoBox(m)));
+        block.appendChild(memoList);
       }
 
       return block;
@@ -3722,19 +3723,20 @@
           });
           row += Math.ceil((rowCount + oenCount) / colCount) || 1;
         }
-      });
 
-      // この所属に貼られたメモ（付箋）があれば、カードの下に色付きの行として書き出す
-      memoData.filter(m => m.busho_code === bushoCode && (m.memo_text || '').trim()).forEach(m => {
-        if (cardW > 1) sheet.mergeCells(row, col0, row, col0 + cardW - 1);
-        const memoCell = sheet.getCell(row, col0);
-        memoCell.value = '📝 ' + m.memo_text;
-        const bgColor = m.color || '#fff9c4';
-        memoCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: hexToExcelArgb(bgColor) } };
-        memoCell.font = { color: { argb: getTextColor(bgColor) === '#000' ? 'FF000000' : 'FFFFFFFF' } };
-        memoCell.alignment = { horizontal: 'left', vertical: 'middle', indent: 1, wrapText: true };
-        memoCell.border = { top:{style:'thin'}, bottom:{style:'thin'}, left:{style:'thin'}, right:{style:'thin'} };
-        row++;
+        // この業務（配送・倉庫・事務など）に貼られたメモ（付箋）があれば、
+        // その業務の表のすぐ下に色付きの行として書き出す
+        memoData.filter(m => m.busho_code === bushoCode && m.gyomu_code === gyomuName && (m.memo_text || '').trim()).forEach(m => {
+          if (cardW > 1) sheet.mergeCells(row, col0, row, col0 + cardW - 1);
+          const memoCell = sheet.getCell(row, col0);
+          memoCell.value = '📝 ' + m.memo_text;
+          const bgColor = m.color || '#fff9c4';
+          memoCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: hexToExcelArgb(bgColor) } };
+          memoCell.font = { color: { argb: getTextColor(bgColor) === '#000' ? 'FF000000' : 'FFFFFFFF' } };
+          memoCell.alignment = { horizontal: 'left', vertical: 'middle', indent: 1, wrapText: true };
+          memoCell.border = { top:{style:'thin'}, bottom:{style:'thin'}, left:{style:'thin'}, right:{style:'thin'} };
+          row++;
+        });
       });
 
       const cardBottomRow = row - 1;
