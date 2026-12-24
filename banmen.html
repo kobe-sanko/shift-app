@@ -1598,7 +1598,7 @@
         kikakuSpan.textContent = leftKikakuText;
         // min-width:0をつけないと、グリッドの枠（18px）より中身が長い場合にそのまま
         // はみ出してしまい、overflow:hiddenが効かずに隣の車番の文字と重なって見えてしまう
-        kikakuSpan.style.cssText = 'font-size:0.56rem;color:#222;font-weight:600;text-align:center;overflow:hidden;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff;min-width:0;';
+        kikakuSpan.style.cssText = 'font-size:0.56rem;color:#000;font-weight:600;text-align:center;overflow:hidden;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff;min-width:0;';
         el.appendChild(kikakuSpan);
 
         const mainSpan = document.createElement('span');
@@ -2416,7 +2416,7 @@
             kikakuSpan.textContent = kikakuText;
             // min-width:0をつけないと、グリッドの枠（16px）より中身が長い場合にそのまま
             // はみ出してしまい、overflow:hiddenが効かずに隣の車番の文字と重なって見えてしまう
-            kikakuSpan.style.cssText = 'font-size:0.56rem;color:#222;font-weight:600;text-align:center;overflow:hidden;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff;min-width:0;';
+            kikakuSpan.style.cssText = 'font-size:0.56rem;color:#000;font-weight:600;text-align:center;overflow:hidden;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff;min-width:0;';
             span.appendChild(kikakuSpan);
 
             const mainLine = document.createElement('span');
