@@ -35,6 +35,8 @@
       font-size: 0.78rem; font-weight: bold; background: #555; color: #ccc;
     }
     .board-tab.active { background: #4a90e2; color: white; }
+    /* スマホ用の短い表記（宅配／企業）は、パソコンの画面では隠しておく */
+    .board-tab .tab-label-short { display: none; }
 
     /* ===== レイアウト ===== */
     .main-layout { display: flex; height: calc(100vh - 38px - var(--shift-auth-bar-h, 0px)); }
@@ -178,9 +180,13 @@
       .date-nav { gap: 3px; flex-shrink: 0; }
       .date-label { min-width: 78px; font-size: 0.8rem; white-space: nowrap; }
       .date-nav button { padding: 4px 6px; }
-      .btn-complete { white-space: nowrap; flex-shrink: 0; font-size: 0.68rem; padding: 4px 6px; }
+      /* スマホでは確定・未確定の切り替えは操作できないため、ボタンごと非表示にする */
+      .btn-complete { display: none !important; }
       .board-tabs { flex-shrink: 0; }
       .board-tab { white-space: nowrap; flex-shrink: 0; font-size: 0.68rem; padding: 4px 8px; }
+      /* スマホでは「宅配業務課」「企業物流課」を短く「宅配」「企業」と表示する */
+      .board-tab .tab-label-full { display: none; }
+      .board-tab .tab-label-short { display: inline; }
       .mobile-busho-filter { display: block; padding: 6px 8px 0; }
     }
 
@@ -408,8 +414,8 @@
   <div class="top-bar">
     <a href="index.html">← メニュー</a>
     <div class="board-tabs" id="board-tabs">
-      <button type="button" class="board-tab" id="board-tab-1" onclick="switchBoard(1)">宅配業務課</button>
-      <button type="button" class="board-tab" id="board-tab-2" onclick="switchBoard(2)">企業物流課</button>
+      <button type="button" class="board-tab" id="board-tab-1" onclick="switchBoard(1)"><span class="tab-label-full">宅配業務課</span><span class="tab-label-short">宅配</span></button>
+      <button type="button" class="board-tab" id="board-tab-2" onclick="switchBoard(2)"><span class="tab-label-full">企業物流課</span><span class="tab-label-short">企業</span></button>
     </div>
     <div class="date-nav">
       <button onclick="changeDate(-1)">◀</button>
