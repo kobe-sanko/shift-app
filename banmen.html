@@ -175,25 +175,19 @@
     .mobile-busho-filter select {
       width: 100%; font-size: 0.85rem; padding: 6px 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;
     }
-    /* スマホ用：「残っている人（まだ配置されていない人・車両）」の一覧を開閉するボタン */
-    .mobile-list-toggle-btn {
-      flex-shrink: 0; white-space: nowrap; font-size: 0.78rem; font-weight: bold;
-      padding: 0 10px; border: 1px solid #4a90e2; border-radius: 4px;
-      background: #eaf3fd; color: #2980b9; cursor: pointer;
-    }
-    .mobile-list-toggle-btn.open { background: #4a90e2; color: white; }
 
     /* ===== スマホ表示：左パネルを消して縦一列に・見る専用なので操作ボタンも非表示 ===== */
     @media (max-width: 768px) {
-      /* 左パネル（社員・車両・派遣の一覧）は、普段は非表示。
-         「残っている人を見る」ボタンを押したときだけ、盤面の上に横いっぱいで開く
-         （ドラッグでの配置はスマホではできないので、見るだけの一覧として出す） */
-      .left-panel { display: none; }
-      .left-panel.mobile-list-open {
-        display: block; width: 100%; max-height: 45vh; overflow-y: auto;
-        border-right: none; border-bottom: 3px solid #4a90e2;
+      /* 左パネル（まだ配置されていない社員・車両の一覧）は、画面の一番下に
+         常に貼り付けて表示する（ドラッグでの配置はスマホではできないので、見るだけ）。
+         派遣はここには出さない */
+      .left-panel {
+        display: flex; position: fixed; left: 0; bottom: 0; width: 100%;
+        height: 32vh; max-height: 260px;
+        border-right: none; border-top: 3px solid #4a90e2;
+        box-shadow: 0 -2px 8px rgba(0,0,0,0.25); z-index: 50;
       }
-      .main-layout { flex-direction: column; }
+      .left-panel .haken-section { display: none; }
       .btn-recreate, .btn-excel, .btn-config, .btn-memo-add { display: none !important; }
       .top-bar { gap: 4px; padding: 6px 6px; flex-wrap: nowrap; overflow-x: auto; }
       .top-bar a { white-space: nowrap; flex-shrink: 0; font-size: 0.78rem; }
@@ -203,12 +197,13 @@
       .btn-complete { white-space: nowrap; flex-shrink: 0; font-size: 0.68rem; padding: 4px 6px; }
       .board-tabs { flex-shrink: 0; }
       .board-tab { white-space: nowrap; flex-shrink: 0; font-size: 0.68rem; padding: 4px 8px; }
-      .mobile-busho-filter { display: flex; gap: 6px; align-items: center; padding: 6px 8px 0; }
-      .mobile-busho-filter select { width: auto; flex: 1; min-width: 0; }
+      .mobile-busho-filter { display: block; padding: 6px 8px 0; }
       /* スマホは実機によって画面の高さの扱いが変わりやすいため、
          高さを固定計算せず、ページ全体が普通にスクロールする形にする */
       .main-layout { height: auto; }
-      .main-area { overflow: visible; }
+      /* 一番下に固定した社員・車両の一覧で、盤面の下の方が隠れてしまわないよう
+         余白を付けておく */
+      .main-area { overflow: visible; padding-bottom: calc(32vh + 12px); }
     }
 
     /* ===== 所属カード ===== */
@@ -457,7 +452,6 @@
     <select id="mobile-busho-select" onchange="onMobileBushoFilterChange()">
       <option value="">所属で絞り込み：全部</option>
     </select>
-    <button type="button" id="mobile-list-toggle-btn" class="mobile-list-toggle-btn" onclick="toggleMobileLeftPanel()">👤 残っている人</button>
   </div>
 
   <div id="msg" class="msg"></div>
@@ -745,16 +739,6 @@
     function onMobileBushoFilterChange() {
       mobileBushoFilter = document.getElementById('mobile-busho-select').value;
       buildBoard();
-    }
-
-    // スマホ表示：「残っている人」ボタンで、左パネル（社員・車両・派遣の一覧）を
-    // 盤面の上に開いたり閉じたりする（スマホではドラッグで配置はできないので、見るだけ）
-    function toggleMobileLeftPanel() {
-      const panel = document.getElementById('left-panel');
-      const btn = document.getElementById('mobile-list-toggle-btn');
-      const isOpen = panel.classList.toggle('mobile-list-open');
-      btn.classList.toggle('open', isOpen);
-      btn.textContent = isOpen ? '✕ 閉じる' : '👤 残っている人';
     }
 
     function getDateStr(d) {
