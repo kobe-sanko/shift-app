@@ -189,6 +189,8 @@
       }
       .main-area { order: 1; overflow: visible; }
       .left-panel .haken-section { display: none; }
+      /* スマホでは操作（配置）ができないため、午前・午後の切り替えボタンは不要 */
+      .ampm-btn-row { display: none; }
       .btn-recreate, .btn-excel, .btn-config, .btn-memo-add { display: none !important; }
       .top-bar { gap: 4px; padding: 6px 6px; flex-wrap: nowrap; overflow-x: auto; }
       .top-bar a { white-space: nowrap; flex-shrink: 0; font-size: 0.78rem; }
@@ -490,7 +492,7 @@
       </div>
       <div class="list-section staff-section">
         <div class="list-section-title" id="staff-list-title" onclick="toggleStaffFilter()" style="cursor:pointer;" title="クリックで全員表示と切り替え">👤 社員</div>
-        <div style="display:flex;gap:4px;padding:2px 4px;font-size:0.72rem;">
+        <div class="ampm-btn-row" style="display:flex;gap:4px;padding:2px 4px;font-size:0.72rem;">
           <button type="button" id="ampm-am-btn" class="ampm-btn ampm-am" onclick="event.stopPropagation(); setAmpmMode('am');">午前</button>
           <button type="button" id="ampm-pm-btn" class="ampm-btn ampm-pm" onclick="event.stopPropagation(); setAmpmMode('pm');">午後</button>
         </div>
