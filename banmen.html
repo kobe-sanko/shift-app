@@ -127,7 +127,7 @@
        パソコンでもスマホでも同じようにちゃんと見える ===== */
     .card-memo-list { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
     .card-memo-box {
-      background: #fff9c4; border: 1px solid #e6d87a; border-radius: 4px;
+      background: #000000; border: 1px solid #555; border-radius: 4px;
       box-shadow: 0 1px 3px rgba(0,0,0,0.15);
       display: flex; flex-direction: row; align-items: stretch; min-height: 24px;
     }
@@ -1783,7 +1783,7 @@
     function buildCardMemoBox(m) {
       const box = document.createElement('div');
       box.className = 'card-memo-box';
-      const memoColor = m.color || '#fff9c4';
+      const memoColor = m.color || '#000000';
       box.style.background = memoColor;
       box.style.color = getTextColor(memoColor);
       box.dataset.id = m.id;
@@ -1793,7 +1793,7 @@
         colorInput.type = 'color';
         colorInput.className = 'memo-color-input';
         colorInput.title = '背景色を変更';
-        colorInput.value = memoColor.length === 7 ? memoColor : '#fff9c4';
+        colorInput.value = memoColor.length === 7 ? memoColor : '#000000';
         colorInput.oninput = () => {
           box.style.background = colorInput.value;
           box.style.color = getTextColor(colorInput.value);
@@ -1850,7 +1850,7 @@
       if (!canEdit()) { showMsg('閲覧のみモードのため追加できません', 'err'); return; }
       const dateStr = getDateStr(currentDate);
       const insert = {
-        date: dateStr, board_no: currentBoard, busho_code: bushoCode, gyomu_code: gyomuCode, memo_text: '', color: '#fff9c4',
+        date: dateStr, board_no: currentBoard, busho_code: bushoCode, gyomu_code: gyomuCode, memo_text: '', color: '#000000',
       };
       const { data, error } = await sb.from('shift_banmen_memo').insert(insert).select().single();
       if (error) { showMsg('メモの追加に失敗しました: ' + error.message, 'err'); return; }
@@ -3730,7 +3730,7 @@
           if (cardW > 1) sheet.mergeCells(row, col0, row, col0 + cardW - 1);
           const memoCell = sheet.getCell(row, col0);
           memoCell.value = '📝 ' + m.memo_text;
-          const bgColor = m.color || '#fff9c4';
+          const bgColor = m.color || '#000000';
           memoCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: hexToExcelArgb(bgColor) } };
           memoCell.font = { color: { argb: getTextColor(bgColor) === '#000' ? 'FF000000' : 'FFFFFFFF' } };
           memoCell.alignment = { horizontal: 'left', vertical: 'middle', indent: 1, wrapText: true };
@@ -3746,9 +3746,9 @@
       return row;
     }
 
-    // メモの色（#fff9c4のような16進）を、エクセルの塗りつぶしで使うARGB形式に変換する
+    // メモの色（#000000のような16進）を、エクセルの塗りつぶしで使うARGB形式に変換する
     function hexToExcelArgb(hex) {
-      let h = (hex || '#fff9c4').replace('#', '');
+      let h = (hex || '#000000').replace('#', '');
       if (h.length === 3) h = h.split('').map(c => c + c).join('');
       return 'FF' + h.toUpperCase();
     }
