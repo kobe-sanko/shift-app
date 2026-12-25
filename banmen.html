@@ -271,8 +271,10 @@
     .cell-box.car-cell.filled { border-width: 2px; }
     /* 必要台数マスタで設定した範囲の枠は、埋まっていても常に赤枠をつける */
     .cell-box.quota-required { border: 2px solid #e74c3c; }
-    /* 必要台数マスタで設定した台数に届いていない枠を目立たせる（未入力の問題箇所）：赤背景 */
-    .cell-box.quota-missing { background: #e74c3c !important; outline: 2px solid #c0392b; outline-offset: -2px; }
+    /* 必要台数マスタで設定した台数に届いていない枠を目立たせる（未入力の問題箇所）：赤背景・点滅 */
+    .cell-box.quota-missing { background: #e74c3c !important; outline: 2px solid #c0392b; outline-offset: -2px; animation: blink-alert 1.1s ease-in-out infinite; }
+    /* 問題がある箇所を点滅させて目立たせる共通アニメーション */
+    @keyframes blink-alert { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
     /* 必要台数を超えた枠に何か入っている場合（研修などの目的、または本来置くべきでない場所）は、すべて黄色で統一 */
     .cell-box.over-quota { background: #f4d03f !important; border-color: #d4ac0d; }
     /* スマホ欄は運転・助手欄より控えめに（同じ名前が並んでも目立ちすぎないように） */
@@ -397,9 +399,10 @@
     }
     .conflict-drag-chip:active { cursor: grabbing; opacity: 0.6; }
 
-    /* 重複していて空けてある枠を、盤面上でその所属の色で目立たせる */
+    /* 重複していて空けてある枠を、盤面上でその所属の色で目立たせる（点滅） */
     .cell-box.conflict-empty {
       outline: 2px solid; outline-offset: -2px;
+      animation: blink-alert 1.1s ease-in-out infinite;
     }
 
     /* 削除ボタン（セル内） */
@@ -440,7 +443,7 @@
   <div id="msg" class="msg"></div>
   <div id="loading" class="loading">読み込み中...</div>
   <div id="not-complete-notice" style="display:none;text-align:center;padding:60px 16px;color:#888;font-size:0.95rem;line-height:1.8;">
-    📱 この日のシフトは、まだ確定していません。<br>確定すると、ここに表示されます。
+    <span style="display:inline-block;animation:blink-alert 1.1s ease-in-out infinite;">📱 この日のシフトは、まだ確定していません。</span><br>確定すると、ここに表示されます。
   </div>
 
   <!-- main-layoutの外に置く：main-layoutが非表示（読み込み中）の間もダイアログが見えるように -->
