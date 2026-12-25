@@ -332,3 +332,118 @@ function buildKyujitsuCodeMap(bushos) {
   getKyujitsuBushos(bushos).forEach(b => { map[b.busho_name] = b.busho_code; });
   return map;
 }
+
+// ============================================================
+// 盤面・業務シフトの「お楽しみ演出」（banmen_event.htmlで登録する季節のお知らせ・飾り）
+// 実際の業務には関係ない、見た目だけのお楽しみ要素。
+// テーマ（theme_key）ごとに、絵文字と動き方（motion）をあらかじめ決めておく。
+// ============================================================
+const BANMEN_THEME_PRESETS = {
+  none:        { label: 'なし（メッセージのみ）',         emoji: [],                 motion: 'fall' },
+  snow:        { label: '❄ 雪（お正月・クリスマス）',     emoji: ['❄','❅','❆'],      motion: 'fall' },
+  sakura:      { label: '🌸 桜吹雪（入学・お花見）',       emoji: ['🌸'],             motion: 'fall' },
+  confetti:    { label: '🎊 紙吹雪（お祝い）',             emoji: ['🎊','🎉','✨'],    motion: 'fall' },
+  momiji:      { label: '🍁 紅葉',                         emoji: ['🍁','🍂'],        motion: 'fall' },
+  tsuyu:       { label: '☔ 傘・雨（梅雨）',               emoji: ['☔','💧'],        motion: 'fall' },
+  christmas:   { label: '🎄 クリスマス',                   emoji: ['❄','🎄','🎅'],    motion: 'fall' },
+  mamemaki:    { label: '👹 豆まき（節分）',               emoji: ['🫘','👹'],        motion: 'pop' },
+  hanabi:      { label: '🎆 花火（夏祭り）',               emoji: ['🎆','✨'],        motion: 'pop' },
+  kirakira:    { label: '✨ キラキラ星（いつでも）',        emoji: ['⭐','✨'],        motion: 'pop' },
+  hinamatsuri: { label: '🎎 ひな祭り',                     emoji: ['🎎','🌸'],        motion: 'float' },
+  tanabata:    { label: '🎋 七夕',                         emoji: ['🎋','⭐'],        motion: 'float' },
+  tsukimi:     { label: '🌕 お月見',                       emoji: ['🌕','🐰'],        motion: 'float' },
+  koinobori:   { label: '🎏 鯉のぼり（こどもの日）',       emoji: ['🎏'],             motion: 'drift' },
+  halloween:   { label: '🎃 ハロウィン',                   emoji: ['🎃','👻'],        motion: 'drift' },
+};
+
+// 演出用のCSS（降ってくる・浮かび上がる・横に流れる・ポンと出て消える、の4種類の動き）を、
+// まだ入れていなければページに追加する。何度呼んでも1回しか追加されない
+function injectBanmenEffectStyles() {
+  if (document.getElementById('banmen-effect-styles')) return;
+  const style = document.createElement('style');
+  style.id = 'banmen-effect-styles';
+  style.textContent = `
+    .event-banner {
+      text-align: center; font-size: 0.9rem; font-weight: bold;
+      padding: 7px 10px; background: #fff3cd; color: #7a5c00;
+      margin: 6px 10px 0;
+    }
+    .banmen-effect-layer { position: fixed; inset: 0; pointer-events: none; z-index: 5; overflow: hidden; }
+    .banmen-effect-layer span { position: absolute; will-change: transform, opacity; animation-timing-function: linear; animation-iteration-count: infinite; }
+    .banmen-effect-layer span.motion-fall  { top: -10vh; animation-name: banmen-fx-fall; }
+    .banmen-effect-layer span.motion-float { top: 100vh; animation-name: banmen-fx-float; }
+    .banmen-effect-layer span.motion-drift { animation-name: banmen-fx-drift; }
+    .banmen-effect-layer span.motion-pop   { animation-name: banmen-fx-pop; animation-timing-function: ease-in-out; }
+    @keyframes banmen-fx-fall  { 0% { transform: translate(0,0) rotate(0deg); opacity: 0.9; } 100% { transform: translate(var(--drift,30px), 115vh) rotate(360deg); opacity: 0.85; } }
+    @keyframes banmen-fx-float { 0% { transform: translate(0,0) rotate(0deg); opacity: 0.9; } 100% { transform: translate(var(--drift,30px), -115vh) rotate(-360deg); opacity: 0.85; } }
+    @keyframes banmen-fx-drift { 0% { transform: translate(-10vw, 0); opacity: 0.9; } 100% { transform: translate(110vw, var(--bob,12px)); opacity: 0.85; } }
+    @keyframes banmen-fx-pop   { 0%, 100% { transform: scale(0); opacity: 0; } 50% { transform: scale(1); opacity: 1; } }
+    /* 確定ボタンを押したときに一度だけ舞う紙吹雪（盤面のみで使用） */
+    .confetti-burst-layer { position: fixed; inset: 0; pointer-events: none; z-index: 600; overflow: hidden; }
+    .confetti-burst-layer span { position: absolute; top: -5vh; opacity: 0.95; animation-name: confetti-burst-fall; animation-timing-function: ease-in; animation-fill-mode: forwards; }
+    @keyframes confetti-burst-fall { 0% { transform: translate(0,0) rotate(0deg); opacity: 1; } 100% { transform: translate(var(--drift,30px), 105vh) rotate(540deg); opacity: 0; } }
+  `;
+  document.head.appendChild(style);
+}
+
+// 画面にお楽しみ演出（雪・桜吹雪・豆まき・花火・ひな祭り・鯉のぼりなど）を1テーマ分追加する
+function startBanmenEffect(themeKey) {
+  const preset = BANMEN_THEME_PRESETS[themeKey];
+  if (!preset || !preset.emoji || preset.emoji.length === 0) return;
+  injectBanmenEffectStyles();
+  const layer = document.createElement('div');
+  layer.className = 'banmen-effect-layer';
+  const count = preset.motion === 'pop' ? 18 : 32;
+  for (let i = 0; i < count; i++) {
+    const span = document.createElement('span');
+    span.className = 'motion-' + preset.motion;
+    span.textContent = preset.emoji[Math.floor(Math.random() * preset.emoji.length)];
+    const duration = preset.motion === 'pop' ? (2 + Math.random() * 3) : (8 + Math.random() * 10);
+    const delay = Math.random() * duration; // マイナスの遅延で、最初から途中まで動いている状態にする
+    const size = 0.7 + Math.random() * 0.9;
+    span.style.left = (Math.random() * 100) + 'vw';
+    if (preset.motion === 'drift') span.style.top = (Math.random() * 90) + 'vh';
+    if (preset.motion === 'pop') span.style.top = (Math.random() * 90) + 'vh';
+    span.style.fontSize = size + 'rem';
+    span.style.animationDuration = duration + 's';
+    span.style.animationDelay = '-' + delay + 's';
+    span.style.setProperty('--drift', (Math.random() * 80 - 40) + 'px');
+    span.style.setProperty('--bob', (Math.random() * 24 - 12) + 'px');
+    layer.appendChild(span);
+  }
+  document.body.appendChild(layer);
+}
+
+// shift_banmen_event（盤面の演出設定で登録したもの）を読み込み、
+// 「実際に今日」画面を開いた日に合うものがあれば、メッセージ表示と演出をまとめて行う。
+// bannerElId：お知らせメッセージを表示する要素のid（画面ごとに用意しておく）
+async function loadAndApplyBanmenEvents(bannerElId) {
+  try {
+    const { data, error } = await sb.from('shift_banmen_event').select('*').eq('enabled', true);
+    if (error || !data || data.length === 0) return;
+    const now = new Date();
+    const val = (now.getMonth() + 1) * 100 + now.getDate();
+    const active = data.filter(r => {
+      const sVal = r.month_start * 100 + r.day_start;
+      const eVal = r.month_end * 100 + r.day_end;
+      // 年をまたぐ期間（例：12/25〜1/3）にも対応
+      return sVal <= eVal ? (val >= sVal && val <= eVal) : (val >= sVal || val <= eVal);
+    });
+    if (active.length === 0) return;
+
+    injectBanmenEffectStyles(); // メッセージ用の帯のCSSも、ここでまとめて入れておく
+    const messages = active.map(r => r.message).filter(Boolean);
+    if (messages.length > 0 && bannerElId) {
+      const banner = document.getElementById(bannerElId);
+      if (banner) {
+        banner.textContent = messages.join('　/　');
+        banner.style.display = 'block';
+      }
+    }
+
+    const themeKeys = [...new Set(active.map(r => r.theme_key).filter(t => t && t !== 'none'))];
+    themeKeys.forEach(t => startBanmenEffect(t));
+  } catch (e) {
+    console.error('盤面の演出の読み込みに失敗しました', e);
+  }
+}

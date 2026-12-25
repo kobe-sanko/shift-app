@@ -141,6 +141,8 @@
   <h1 id="page-title">⚙️ 業務シフト</h1>
   <a class="back" href="index.html">← メニューへ</a>
   <div id="msg" class="msg"></div>
+  <!-- 盤面の演出設定（banmen_event.html）で登録した、季節のお知らせメッセージ -->
+  <div id="event-banner" class="event-banner" style="display:none;"></div>
   <div id="copy-banner" class="copy-banner">
     📋 <span id="copy-banner-text"></span> をコピー中です。貼り付けたいマスをクリックしてください（続けて何か所でもクリックできます）。
     <button onclick="cancelCopy()" class="btn-copy-cancel">解除</button>
@@ -311,6 +313,7 @@
       initTbodyEvents(); // tbodyのイベントは1回だけ設定
       applyReadOnlyIfNeeded();
       await loadData();
+      loadAndApplyBanmenEvents('event-banner'); // 盤面の演出設定で登録した、季節のお楽しみ演出（共通関数：common.js）
     }
 
     // PC権限がない人は、作成・保存・ドラッグでの変更ができないようにする（閲覧のみ）
