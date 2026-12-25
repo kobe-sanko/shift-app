@@ -644,8 +644,14 @@
       window.addEventListener('resize', () => { updateCompleteBtn(); applyMobileLockIfNeeded(); });
       await loadData();
       injectBanmenEffectStyles(); // 確定ボタンの紙吹雪で使うCSSを先に入れておく
-      // 見ている盤面の日付ではなく、実際に「今日」画面を開いた日を基準にする（共通関数：common.js）
-      loadAndApplyBanmenEvents('event-banner');
+      // 今見ている盤面の日付に合わせて演出を出す（共通関数：common.js）
+      loadAndApplyBanmenEvents('event-banner', currentDate);
+    }
+
+    // 今見ている盤面の日付が変わったときに、演出を出し直す（一度消してから、改めて判定する）
+    function refreshBanmenEvents() {
+      clearBanmenEffects('event-banner');
+      loadAndApplyBanmenEvents('event-banner', currentDate);
     }
 
     // 確定ボタンを押して「確定」にした瞬間だけ、紙吹雪を一度だけ舞わせる（お楽しみ演出）
@@ -784,6 +790,7 @@
     function changeDate(delta) {
       currentDate.setDate(currentDate.getDate() + delta);
       loadData();
+      refreshBanmenEvents();
     }
 
     function onDatePicked(str) {
@@ -791,6 +798,7 @@
       const [y, m, d] = str.split('-').map(Number);
       currentDate = new Date(y, m - 1, d);
       loadData();
+      refreshBanmenEvents();
     }
 
     // ===== データ読み込み =====

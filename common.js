@@ -414,15 +414,26 @@ function startBanmenEffect(themeKey) {
   document.body.appendChild(layer);
 }
 
-// shift_banmen_event（盤面の演出設定で登録したもの）を読み込み、
-// 「実際に今日」画面を開いた日に合うものがあれば、メッセージ表示と演出をまとめて行う。
+// 今出ている演出（雪・桜吹雪など）とお知らせメッセージを消す（日付・月を切り替えたときに、
+// 次のloadAndApplyBanmenEventsを呼ぶ前に使う）
+function clearBanmenEffects(bannerElId) {
+  document.querySelectorAll('.banmen-effect-layer').forEach(el => el.remove());
+  if (bannerElId) {
+    const banner = document.getElementById(bannerElId);
+    if (banner) { banner.textContent = ''; banner.style.display = 'none'; }
+  }
+}
+
+// shift_banmen_event（盤面の演出設定で登録したもの）を読み込み、画面に表示する。
 // bannerElId：お知らせメッセージを表示する要素のid（画面ごとに用意しておく）
-async function loadAndApplyBanmenEvents(bannerElId) {
+// refDate：どの日に合わせて演出を選ぶか（省略時は実際の「今日」）。
+// 盤面・業務シフトでは、今見ている日付（画面に表示している日）に合わせるため、必ず指定する
+async function loadAndApplyBanmenEvents(bannerElId, refDate) {
   try {
     const { data, error } = await sb.from('shift_banmen_event').select('*').eq('enabled', true);
     if (error || !data || data.length === 0) return;
-    const now = new Date();
-    const val = (now.getMonth() + 1) * 100 + now.getDate();
+    const baseDate = (refDate instanceof Date && !isNaN(refDate)) ? refDate : new Date();
+    const val = (baseDate.getMonth() + 1) * 100 + baseDate.getDate();
     const active = data.filter(r => {
       const sVal = r.month_start * 100 + r.day_start;
       const eVal = r.month_end * 100 + r.day_end;

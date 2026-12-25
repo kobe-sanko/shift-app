@@ -313,7 +313,7 @@
       initTbodyEvents(); // tbodyのイベントは1回だけ設定
       applyReadOnlyIfNeeded();
       await loadData();
-      loadAndApplyBanmenEvents('event-banner'); // 盤面の演出設定で登録した、季節のお楽しみ演出（共通関数：common.js）
+      refreshBanmenEvents(); // 盤面の演出設定で登録した、季節のお楽しみ演出（共通関数：common.js）
     }
 
     // PC権限がない人は、作成・保存・ドラッグでの変更ができないようにする（閲覧のみ）
@@ -617,6 +617,14 @@
       pendingOldValues = {};
       document.getElementById('btn-save').style.display = 'none';
       await loadData();
+      refreshBanmenEvents();
+    }
+
+    // 今表示している年月（currentYM）の1日を基準に、演出を出し直す（共通関数：common.js）
+    function refreshBanmenEvents() {
+      clearBanmenEffects('event-banner');
+      const { year, month } = parseYearMonth(currentYM);
+      loadAndApplyBanmenEvents('event-banner', new Date(year, month - 1, 1));
     }
 
     async function loadData() {
