@@ -341,7 +341,7 @@ function buildKyujitsuCodeMap(bushos) {
 // 雪・桜・紅葉などは上から降ってくる（fall）、花火・星空は点滅する（blink）、
 // 鯉のぼりは横に流れる（drift）、それ以外はその場でポンと出て消える（pop）
 const BANMEN_THEME_PRESETS = {
-  none:        { label: 'なし（メッセージのみ）',         emoji: [],                 motion: 'pop' },
+  none:        { label: 'なし（演出なし）',               emoji: [],                 motion: 'pop' },
   snow:        { label: '❄ 雪（お正月・クリスマス）',     emoji: ['❄','❅','❆'],      motion: 'fall' },
   sakura:      { label: '🌸 桜吹雪（入学・お花見）',       emoji: ['🌸'],             motion: 'fall' },
   confetti:    { label: '🎊 紙吹雪（お祝い）',             emoji: ['🎊','🎉','✨'],    motion: 'fall' },

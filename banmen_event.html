@@ -52,7 +52,10 @@
       font-size: 1rem; color: white; background: rgba(0,0,0,0.4); padding: 8px 16px; border-radius: 6px;
     }
     .preview-none {
-      color: #ccc; font-size: 1rem;
+      color: #fff; font-size: 1.3rem; text-align: center; line-height: 1.8;
+    }
+    .preview-none .sub {
+      display: block; font-size: 0.9rem; color: #aaa; margin-top: 6px;
     }
   </style>
 </head>
@@ -114,7 +117,10 @@
   <div id="preview-overlay" class="preview-overlay" style="display:none">
     <button class="preview-close" onclick="closePreview()">✕ 閉じる</button>
     <div id="preview-label" class="preview-label"></div>
-    <div id="preview-none" class="preview-none" style="display:none">この演出には動きがありません</div>
+    <div id="preview-none" class="preview-none" style="display:none">
+      👁 このテーマには動く演出がありません
+      <span class="sub">盤面の画面には、何も表示されません</span>
+    </div>
   </div>
 
   <script>
