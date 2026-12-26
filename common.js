@@ -338,22 +338,23 @@ function buildKyujitsuCodeMap(bushos) {
 // 実際の業務には関係ない、見た目だけのお楽しみ要素。
 // テーマ（theme_key）ごとに、絵文字と動き方（motion）をあらかじめ決めておく。
 // ============================================================
+// 控えめにするため、基本はどのテーマも「その場でポンと出て消える」動きに統一している
 const BANMEN_THEME_PRESETS = {
-  none:        { label: 'なし（メッセージのみ）',         emoji: [],                 motion: 'fall' },
-  snow:        { label: '❄ 雪（お正月・クリスマス）',     emoji: ['❄','❅','❆'],      motion: 'fall' },
-  sakura:      { label: '🌸 桜吹雪（入学・お花見）',       emoji: ['🌸'],             motion: 'fall' },
-  confetti:    { label: '🎊 紙吹雪（お祝い）',             emoji: ['🎊','🎉','✨'],    motion: 'fall' },
-  momiji:      { label: '🍁 紅葉',                         emoji: ['🍁','🍂'],        motion: 'fall' },
-  tsuyu:       { label: '☔ 傘・雨（梅雨）',               emoji: ['☔','💧'],        motion: 'fall' },
-  christmas:   { label: '🎄 クリスマス',                   emoji: ['❄','🎄','🎅'],    motion: 'fall' },
+  none:        { label: 'なし（メッセージのみ）',         emoji: [],                 motion: 'pop' },
+  snow:        { label: '❄ 雪（お正月・クリスマス）',     emoji: ['❄','❅','❆'],      motion: 'pop' },
+  sakura:      { label: '🌸 桜吹雪（入学・お花見）',       emoji: ['🌸'],             motion: 'pop' },
+  confetti:    { label: '🎊 紙吹雪（お祝い）',             emoji: ['🎊','🎉','✨'],    motion: 'pop' },
+  momiji:      { label: '🍁 紅葉',                         emoji: ['🍁','🍂'],        motion: 'pop' },
+  tsuyu:       { label: '☔ 傘・雨（梅雨）',               emoji: ['☔','💧'],        motion: 'pop' },
+  christmas:   { label: '🎄 クリスマス',                   emoji: ['❄','🎄','🎅'],    motion: 'pop' },
   mamemaki:    { label: '👹 豆まき（節分）',               emoji: ['🫘','👹'],        motion: 'pop' },
   hanabi:      { label: '🎆 花火（夏祭り）',               emoji: ['🎆','✨'],        motion: 'pop' },
   kirakira:    { label: '✨ キラキラ星（いつでも）',        emoji: ['⭐','✨'],        motion: 'pop' },
-  hinamatsuri: { label: '🎎 ひな祭り',                     emoji: ['🎎','🌸'],        motion: 'float' },
-  tanabata:    { label: '🎋 七夕',                         emoji: ['🎋','⭐'],        motion: 'float' },
-  tsukimi:     { label: '🌕 お月見',                       emoji: ['🌕','🐰'],        motion: 'float' },
-  koinobori:   { label: '🎏 鯉のぼり（こどもの日）',       emoji: ['🎏'],             motion: 'drift' },
-  halloween:   { label: '🎃 ハロウィン',                   emoji: ['🎃','👻'],        motion: 'drift' },
+  hinamatsuri: { label: '🎎 ひな祭り',                     emoji: ['🎎','🌸'],        motion: 'pop' },
+  tanabata:    { label: '🎋 七夕',                         emoji: ['🎋','⭐'],        motion: 'pop' },
+  tsukimi:     { label: '🌕 お月見',                       emoji: ['🌕','🐰'],        motion: 'pop' },
+  koinobori:   { label: '🎏 鯉のぼり（こどもの日）',       emoji: ['🎏'],             motion: 'pop' },
+  halloween:   { label: '🎃 ハロウィン',                   emoji: ['🎃','👻'],        motion: 'pop' },
 };
 
 // 演出用のCSS（降ってくる・浮かび上がる・横に流れる・ポンと出て消える、の4種類の動き）を、
@@ -393,14 +394,15 @@ function startBanmenEffect(themeKey) {
   injectBanmenEffectStyles();
   const layer = document.createElement('div');
   layer.className = 'banmen-effect-layer';
-  const count = preset.motion === 'pop' ? 18 : 32;
+  // 控えめにするため、数を少なめ・動きもゆっくりにしている
+  const count = preset.motion === 'pop' ? 7 : 14;
   for (let i = 0; i < count; i++) {
     const span = document.createElement('span');
     span.className = 'motion-' + preset.motion;
     span.textContent = preset.emoji[Math.floor(Math.random() * preset.emoji.length)];
-    const duration = preset.motion === 'pop' ? (2 + Math.random() * 3) : (8 + Math.random() * 10);
+    const duration = preset.motion === 'pop' ? (4 + Math.random() * 4) : (8 + Math.random() * 10);
     const delay = Math.random() * duration; // マイナスの遅延で、最初から途中まで動いている状態にする
-    const size = 0.7 + Math.random() * 0.9;
+    const size = 0.7 + Math.random() * 0.7;
     span.style.left = (Math.random() * 100) + 'vw';
     if (preset.motion === 'drift') span.style.top = (Math.random() * 90) + 'vh';
     if (preset.motion === 'pop') span.style.top = (Math.random() * 90) + 'vh';
