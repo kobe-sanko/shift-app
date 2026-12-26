@@ -36,6 +36,24 @@
     .enabled-toggle { cursor: pointer; }
     .loading { text-align: center; padding: 20px; color: #888; }
     .empty-msg { text-align: center; padding: 20px; color: #aaa; }
+    .btn-preview { font-size: 0.78rem; padding: 4px 10px; border: 1px solid #4a90e2; border-radius: 4px; background: white; color: #4a90e2; cursor: pointer; }
+    .btn-preview:hover { background: #eaf3fc; }
+    .preview-overlay {
+      position: fixed; inset: 0; background: #1b2838; z-index: 9999;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .preview-close {
+      position: absolute; top: 18px; right: 20px; z-index: 10000;
+      font-size: 0.95rem; padding: 8px 18px; border: none; border-radius: 6px;
+      background: #c0392b; color: white; cursor: pointer;
+    }
+    .preview-label {
+      position: absolute; top: 18px; left: 20px; z-index: 10000;
+      font-size: 1rem; color: white; background: rgba(0,0,0,0.4); padding: 8px 16px; border-radius: 6px;
+    }
+    .preview-none {
+      color: #ccc; font-size: 1rem;
+    }
   </style>
 </head>
 <body>
@@ -66,6 +84,7 @@
     <div class="form-row">
       <label>演出テーマ</label>
       <select id="f_theme"></select>
+      <button type="button" class="btn-preview" onclick="previewSelectedTheme()">👁 確認</button>
       <label style="margin-left:10px;">お知らせメッセージ（任意）</label>
       <input type="text" id="f_message" placeholder="例：🎍 あけましておめでとうございます" style="width:320px;">
     </div>
@@ -92,6 +111,13 @@
       <tbody id="tbody"></tbody>
     </table>
     <div id="empty-msg" class="empty-msg" style="display:none">まだ登録されていません</div>
+  </div>
+
+  <!-- 演出の確認（プレビュー）画面。ボタンを押すと、実際の動きをここで見られる -->
+  <div id="preview-overlay" class="preview-overlay" style="display:none">
+    <button class="preview-close" onclick="closePreview()">✕ 閉じる</button>
+    <div id="preview-label" class="preview-label"></div>
+    <div id="preview-none" class="preview-none" style="display:none">この演出には動きがありません</div>
   </div>
 
   <script>
@@ -142,7 +168,10 @@
         tr.innerHTML = `
           <td>${r.label || '－'}</td>
           <td>${formatMd(r.month_start, r.day_start)} 〜 ${formatMd(r.month_end, r.day_end)}</td>
-          <td><span class="chip">${(BANMEN_THEME_PRESETS[r.theme_key] || {}).label || r.theme_key}</span></td>
+          <td>
+            <span class="chip">${(BANMEN_THEME_PRESETS[r.theme_key] || {}).label || r.theme_key}</span>
+            <button class="btn-preview" style="margin-left:6px;" onclick="previewTheme('${r.theme_key}', ${JSON.stringify((BANMEN_THEME_PRESETS[r.theme_key] || {}).label || r.theme_key)})">👁 確認</button>
+          </td>
           <td style="text-align:left;">${r.message || '－'}</td>
           <td><input type="checkbox" class="enabled-toggle" ${r.enabled ? 'checked' : ''} onchange="toggleEnabled(${r.id}, this.checked)"></td>
           <td><button class="btn-del" onclick="deleteEvent(${r.id})">削除</button></td>
@@ -202,6 +231,37 @@
       if (target) logChange('盤面の演出設定', '削除', target.label || '（名称なし）', '');
       showMsg('削除しました', 'ok');
       await loadEvents();
+    }
+
+    // 「確認」ボタン：選んでいるテーマの動きを、その場でプレビュー表示する
+    function previewSelectedTheme() {
+      const sel = document.getElementById('f_theme');
+      const theme = sel.value;
+      const label = sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : theme;
+      previewTheme(theme, label);
+    }
+
+    // 演出テーマ1つを、画面いっぱいに大きく表示して確認できるようにする
+    function previewTheme(themeKey, label) {
+      const overlay = document.getElementById('preview-overlay');
+      const labelEl = document.getElementById('preview-label');
+      const noneEl = document.getElementById('preview-none');
+      labelEl.textContent = '👁 確認中：' + label;
+      const preset = BANMEN_THEME_PRESETS[themeKey];
+      const hasEmoji = preset && preset.emoji && preset.emoji.length > 0;
+      noneEl.style.display = hasEmoji ? 'none' : '';
+      overlay.style.display = 'flex';
+      if (hasEmoji) {
+        injectBanmenEffectStyles();
+        startBanmenEffect(themeKey);
+        // 確認画面（最前面）の上に演出が出るよう、重なり順を上げる
+        document.querySelectorAll('.banmen-effect-layer').forEach(el => { el.style.zIndex = '10001'; });
+      }
+    }
+
+    function closePreview() {
+      document.getElementById('preview-overlay').style.display = 'none';
+      clearBanmenEffects();
     }
 
     function showFormMsg(text) {
