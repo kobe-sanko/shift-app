@@ -338,22 +338,23 @@ function buildKyujitsuCodeMap(bushos) {
 // 実際の業務には関係ない、見た目だけのお楽しみ要素。
 // テーマ（theme_key）ごとに、絵文字と動き方（motion）をあらかじめ決めておく。
 // ============================================================
-// 控えめにするため、基本はどのテーマも「その場でポンと出て消える」動きに統一している
+// 雪・桜・紅葉などは上から降ってくる（fall）、花火・星空は点滅する（blink）、
+// 鯉のぼりは横に流れる（drift）、それ以外はその場でポンと出て消える（pop）
 const BANMEN_THEME_PRESETS = {
   none:        { label: 'なし（メッセージのみ）',         emoji: [],                 motion: 'pop' },
-  snow:        { label: '❄ 雪（お正月・クリスマス）',     emoji: ['❄','❅','❆'],      motion: 'pop' },
-  sakura:      { label: '🌸 桜吹雪（入学・お花見）',       emoji: ['🌸'],             motion: 'pop' },
-  confetti:    { label: '🎊 紙吹雪（お祝い）',             emoji: ['🎊','🎉','✨'],    motion: 'pop' },
-  momiji:      { label: '🍁 紅葉',                         emoji: ['🍁','🍂'],        motion: 'pop' },
-  tsuyu:       { label: '☔ 傘・雨（梅雨）',               emoji: ['☔','💧'],        motion: 'pop' },
-  christmas:   { label: '🎄 クリスマス',                   emoji: ['❄','🎄','🎅'],    motion: 'pop' },
+  snow:        { label: '❄ 雪（お正月・クリスマス）',     emoji: ['❄','❅','❆'],      motion: 'fall' },
+  sakura:      { label: '🌸 桜吹雪（入学・お花見）',       emoji: ['🌸'],             motion: 'fall' },
+  confetti:    { label: '🎊 紙吹雪（お祝い）',             emoji: ['🎊','🎉','✨'],    motion: 'fall' },
+  momiji:      { label: '🍁 紅葉',                         emoji: ['🍁','🍂'],        motion: 'fall' },
+  tsuyu:       { label: '☔ 傘・雨（梅雨）',               emoji: ['☔','💧'],        motion: 'fall' },
+  christmas:   { label: '🎄 クリスマス',                   emoji: ['❄','🎄','🎅'],    motion: 'fall' },
   mamemaki:    { label: '👹 豆まき（節分）',               emoji: ['🫘','👹'],        motion: 'pop' },
-  hanabi:      { label: '🎆 花火（夏祭り）',               emoji: ['🎆','✨'],        motion: 'pop' },
-  kirakira:    { label: '✨ キラキラ星（いつでも）',        emoji: ['⭐','✨'],        motion: 'pop' },
+  hanabi:      { label: '🎆 花火（夏祭り）',               emoji: ['🎆','✨'],        motion: 'blink' },
+  kirakira:    { label: '✨ キラキラ星（いつでも）',        emoji: ['⭐','✨'],        motion: 'blink' },
   hinamatsuri: { label: '🎎 ひな祭り',                     emoji: ['🎎','🌸'],        motion: 'pop' },
-  tanabata:    { label: '🎋 七夕',                         emoji: ['🎋','⭐'],        motion: 'pop' },
+  tanabata:    { label: '🎋 七夕',                         emoji: ['🎋','⭐'],        motion: 'blink' },
   tsukimi:     { label: '🌕 お月見',                       emoji: ['🌕','🐰'],        motion: 'pop' },
-  koinobori:   { label: '🎏 鯉のぼり（こどもの日）',       emoji: ['🎏'],             motion: 'pop' },
+  koinobori:   { label: '🎏 鯉のぼり（こどもの日）',       emoji: ['🎏'],             motion: 'drift' },
   halloween:   { label: '🎃 ハロウィン',                   emoji: ['🎃','👻'],        motion: 'pop' },
 };
 
@@ -375,10 +376,12 @@ function injectBanmenEffectStyles() {
     .banmen-effect-layer span.motion-float { top: 100vh; animation-name: banmen-fx-float; }
     .banmen-effect-layer span.motion-drift { animation-name: banmen-fx-drift; }
     .banmen-effect-layer span.motion-pop   { animation-name: banmen-fx-pop; animation-timing-function: ease-in-out; }
+    .banmen-effect-layer span.motion-blink { animation-name: banmen-fx-blink; animation-timing-function: ease-in-out; }
     @keyframes banmen-fx-fall  { 0% { transform: translate(0,0) rotate(0deg); opacity: 0.9; } 100% { transform: translate(var(--drift,30px), 115vh) rotate(360deg); opacity: 0.85; } }
     @keyframes banmen-fx-float { 0% { transform: translate(0,0) rotate(0deg); opacity: 0.9; } 100% { transform: translate(var(--drift,30px), -115vh) rotate(-360deg); opacity: 0.85; } }
     @keyframes banmen-fx-drift { 0% { transform: translate(-10vw, 0); opacity: 0.9; } 100% { transform: translate(110vw, var(--bob,12px)); opacity: 0.85; } }
     @keyframes banmen-fx-pop   { 0%, 100% { transform: scale(0); opacity: 0; } 50% { transform: scale(1); opacity: 1; } }
+    @keyframes banmen-fx-blink { 0%, 100% { opacity: 0.15; transform: scale(0.85); } 50% { opacity: 1; transform: scale(1.1); } }
     /* 確定ボタンを押したときに一度だけ舞う紙吹雪（盤面のみで使用） */
     .confetti-burst-layer { position: fixed; inset: 0; pointer-events: none; z-index: 600; overflow: hidden; }
     .confetti-burst-layer span { position: absolute; top: -5vh; opacity: 0.95; animation-name: confetti-burst-fall; animation-timing-function: ease-in; animation-fill-mode: forwards; }
@@ -394,20 +397,30 @@ function startBanmenEffect(themeKey) {
   injectBanmenEffectStyles();
   const layer = document.createElement('div');
   layer.className = 'banmen-effect-layer';
-  // 控えめにするため、数を少なめ・動きもゆっくりにしている
-  const count = preset.motion === 'pop' ? 7 : 14;
+  // 動きによって、数・速さ・大きさを変えている
+  // fall/float：画面を流れるので、しっかり見えるように数多め
+  // drift：横に流れる（鯉のぼりなど）
+  // blink：花火や星空のように、その場で点滅する
+  // pop：その場でポンと出て消える（控えめ）
+  let count, duration;
+  if (preset.motion === 'pop') { count = 7; duration = () => 4 + Math.random() * 4; }
+  else if (preset.motion === 'blink') { count = 12; duration = () => 1.4 + Math.random() * 1.8; }
+  else if (preset.motion === 'drift') { count = 10; duration = () => 9 + Math.random() * 8; }
+  else { count = 18; duration = () => 7 + Math.random() * 6; } // fall / float
+
   for (let i = 0; i < count; i++) {
     const span = document.createElement('span');
     span.className = 'motion-' + preset.motion;
     span.textContent = preset.emoji[Math.floor(Math.random() * preset.emoji.length)];
-    const duration = preset.motion === 'pop' ? (4 + Math.random() * 4) : (8 + Math.random() * 10);
-    const delay = Math.random() * duration; // マイナスの遅延で、最初から途中まで動いている状態にする
-    const size = 0.7 + Math.random() * 0.7;
+    const dur = duration();
+    const delay = Math.random() * dur; // マイナスの遅延で、最初から途中まで動いている状態にする
+    const size = 0.7 + Math.random() * 0.8;
     span.style.left = (Math.random() * 100) + 'vw';
-    if (preset.motion === 'drift') span.style.top = (Math.random() * 90) + 'vh';
-    if (preset.motion === 'pop') span.style.top = (Math.random() * 90) + 'vh';
+    if (preset.motion === 'drift' || preset.motion === 'pop' || preset.motion === 'blink') {
+      span.style.top = (Math.random() * 90) + 'vh';
+    }
     span.style.fontSize = size + 'rem';
-    span.style.animationDuration = duration + 's';
+    span.style.animationDuration = dur + 's';
     span.style.animationDelay = '-' + delay + 's';
     span.style.setProperty('--drift', (Math.random() * 80 - 40) + 'px');
     span.style.setProperty('--bob', (Math.random() * 24 - 12) + 'px');
@@ -444,14 +457,11 @@ async function loadAndApplyBanmenEvents(bannerElId, refDate) {
     });
     if (active.length === 0) return;
 
-    injectBanmenEffectStyles(); // メッセージ用の帯のCSSも、ここでまとめて入れておく
-    const messages = active.map(r => r.message).filter(Boolean);
-    if (messages.length > 0 && bannerElId) {
+    injectBanmenEffectStyles();
+    // お知らせメッセージの帯は表示しない（演出のみ使う）。bannerElIdが渡されても非表示のままにする。
+    if (bannerElId) {
       const banner = document.getElementById(bannerElId);
-      if (banner) {
-        banner.textContent = messages.join('　/　');
-        banner.style.display = 'block';
-      }
+      if (banner) { banner.textContent = ''; banner.style.display = 'none'; }
     }
 
     const themeKeys = [...new Set(active.map(r => r.theme_key).filter(t => t && t !== 'none'))];
