@@ -347,9 +347,10 @@ function buildKyujitsuCodeMap(bushos) {
 const BANMEN_THEME_PRESETS = {
   none:        { label: 'なし（演出なし）',               emoji: [],                 motion: 'pop' },
 
-  snow:        { label: '❄ 雪（お正月・クリスマス）- 降ってくる', emoji: ['❄','❅','❆'], motion: 'fall' },
-  snow_pop:    { label: '❄ 雪（お正月・クリスマス）- ポンと出る', emoji: ['❄','❅','❆'], motion: 'pop' },
-  snow_blink:  { label: '❄ 雪（お正月・クリスマス）- 点滅',       emoji: ['❄','❅','❆'], motion: 'blink' },
+  // 雪の色を白くはっきり見せるため、color（文字の色）とglow（周りの光彩）を指定している
+  snow:        { label: '❄ 雪（お正月・クリスマス）- 降ってくる', emoji: ['❄','❅','❆'], motion: 'fall',  color: '#ffffff', glow: '#bfe3ff' },
+  snow_pop:    { label: '❄ 雪（お正月・クリスマス）- ポンと出る', emoji: ['❄','❅','❆'], motion: 'pop',   color: '#ffffff', glow: '#bfe3ff' },
+  snow_blink:  { label: '❄ 雪（お正月・クリスマス）- 点滅',       emoji: ['❄','❅','❆'], motion: 'blink', color: '#ffffff', glow: '#bfe3ff' },
 
   sakura:       { label: '🌸 桜吹雪（入学・お花見）- 降ってくる', emoji: ['🌸'], motion: 'fall' },
   sakura_pop:   { label: '🌸 桜吹雪（入学・お花見）- ポンと出る', emoji: ['🌸'], motion: 'pop' },
@@ -506,6 +507,9 @@ function startBanmenEffect(themeKey) {
     span.style.animationDelay = '-' + delay + 's';
     span.style.setProperty('--drift', (Math.random() * 80 - 40) + 'px');
     span.style.setProperty('--bob', (Math.random() * 24 - 12) + 'px');
+    // 雪など、色をはっきり白く見せたいテーマは、文字の色と光彩（glow）を指定する
+    if (preset.color) span.style.color = preset.color;
+    if (preset.glow) span.style.textShadow = `0 0 5px ${preset.glow}, 0 0 9px ${preset.glow}`;
     layer.appendChild(span);
   }
   document.body.appendChild(layer);
