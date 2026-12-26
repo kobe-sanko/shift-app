@@ -340,22 +340,64 @@ function buildKyujitsuCodeMap(bushos) {
 // ============================================================
 // 雪・桜・紅葉などは上から降ってくる（fall）、花火・星空は点滅する（blink）、
 // 鯉のぼりは横に流れる（drift）、それ以外はその場でポンと出て消える（pop）
+//
+// 月ごとに3パターンずつ比べられるよう、同じ絵文字で動きだけ変えた「〜_pop」「〜_fall」「〜_blink」の
+// バリエーションも用意している。banmen_event.htmlの確認ボタンで見比べて、気に入ったものだけ
+// 有効にすればよい（他は登録したまま無効にしておける）。
 const BANMEN_THEME_PRESETS = {
   none:        { label: 'なし（演出なし）',               emoji: [],                 motion: 'pop' },
-  snow:        { label: '❄ 雪（お正月・クリスマス）',     emoji: ['❄','❅','❆'],      motion: 'fall' },
-  sakura:      { label: '🌸 桜吹雪（入学・お花見）',       emoji: ['🌸'],             motion: 'fall' },
+
+  snow:        { label: '❄ 雪（お正月・クリスマス）- 降ってくる', emoji: ['❄','❅','❆'], motion: 'fall' },
+  snow_pop:    { label: '❄ 雪（お正月・クリスマス）- ポンと出る', emoji: ['❄','❅','❆'], motion: 'pop' },
+  snow_blink:  { label: '❄ 雪（お正月・クリスマス）- 点滅',       emoji: ['❄','❅','❆'], motion: 'blink' },
+
+  sakura:       { label: '🌸 桜吹雪（入学・お花見）- 降ってくる', emoji: ['🌸'], motion: 'fall' },
+  sakura_pop:   { label: '🌸 桜吹雪（入学・お花見）- ポンと出る', emoji: ['🌸'], motion: 'pop' },
+  sakura_blink: { label: '🌸 桜吹雪（入学・お花見）- 点滅',       emoji: ['🌸'], motion: 'blink' },
+
   confetti:    { label: '🎊 紙吹雪（お祝い）',             emoji: ['🎊','🎉','✨'],    motion: 'fall' },
-  momiji:      { label: '🍁 紅葉',                         emoji: ['🍁','🍂'],        motion: 'fall' },
-  tsuyu:       { label: '☔ 傘・雨（梅雨）',               emoji: ['☔','💧'],        motion: 'fall' },
-  christmas:   { label: '🎄 クリスマス',                   emoji: ['❄','🎄','🎅'],    motion: 'fall' },
-  mamemaki:    { label: '👹 豆まき（節分）',               emoji: ['🫘','👹'],        motion: 'pop' },
-  hanabi:      { label: '🎆 花火（夏祭り）',               emoji: ['🎆','✨'],        motion: 'blink' },
+
+  momiji:       { label: '🍁 紅葉 - 降ってくる', emoji: ['🍁','🍂'], motion: 'fall' },
+  momiji_pop:   { label: '🍁 紅葉 - ポンと出る', emoji: ['🍁','🍂'], motion: 'pop' },
+  momiji_blink: { label: '🍁 紅葉 - 点滅',       emoji: ['🍁','🍂'], motion: 'blink' },
+
+  tsuyu:       { label: '☔ 傘・雨（梅雨）- 降ってくる', emoji: ['☔','💧'], motion: 'fall' },
+  tsuyu_pop:   { label: '☔ 傘・雨（梅雨）- ポンと出る', emoji: ['☔','💧'], motion: 'pop' },
+  tsuyu_blink: { label: '☔ 傘・雨（梅雨）- 点滅',       emoji: ['☔','💧'], motion: 'blink' },
+
+  christmas:       { label: '🎄 クリスマス - 降ってくる', emoji: ['❄','🎄','🎅'], motion: 'fall' },
+  christmas_pop:   { label: '🎄 クリスマス - ポンと出る', emoji: ['❄','🎄','🎅'], motion: 'pop' },
+  christmas_blink: { label: '🎄 クリスマス - 点滅',       emoji: ['❄','🎄','🎅'], motion: 'blink' },
+
+  mamemaki:       { label: '👹 豆まき（節分）- ポンと出る', emoji: ['🫘','👹'], motion: 'pop' },
+  mamemaki_fall:  { label: '👹 豆まき（節分）- 降ってくる', emoji: ['🫘','👹'], motion: 'fall' },
+  mamemaki_blink: { label: '👹 豆まき（節分）- 点滅',       emoji: ['🫘','👹'], motion: 'blink' },
+
+  hanabi:      { label: '🎆 花火（夏祭り）- 点滅',       emoji: ['🎆','✨'], motion: 'blink' },
+  hanabi_fall: { label: '🎆 花火（夏祭り）- 降ってくる', emoji: ['🎆','✨'], motion: 'fall' },
+  hanabi_pop:  { label: '🎆 花火（夏祭り）- ポンと出る', emoji: ['🎆','✨'], motion: 'pop' },
+
   kirakira:    { label: '✨ キラキラ星（いつでも）',        emoji: ['⭐','✨'],        motion: 'blink' },
-  hinamatsuri: { label: '🎎 ひな祭り',                     emoji: ['🎎','🌸'],        motion: 'pop' },
-  tanabata:    { label: '🎋 七夕',                         emoji: ['🎋','⭐'],        motion: 'blink' },
-  tsukimi:     { label: '🌕 お月見',                       emoji: ['🌕','🐰'],        motion: 'pop' },
-  koinobori:   { label: '🎏 鯉のぼり（こどもの日）',       emoji: ['🎏'],             motion: 'drift' },
-  halloween:   { label: '🎃 ハロウィン',                   emoji: ['🎃','👻'],        motion: 'pop' },
+
+  hinamatsuri:       { label: '🎎 ひな祭り - ポンと出る', emoji: ['🎎','🌸'], motion: 'pop' },
+  hinamatsuri_fall:  { label: '🎎 ひな祭り - 降ってくる', emoji: ['🎎','🌸'], motion: 'fall' },
+  hinamatsuri_blink: { label: '🎎 ひな祭り - 点滅',       emoji: ['🎎','🌸'], motion: 'blink' },
+
+  tanabata:      { label: '🎋 七夕 - 点滅',       emoji: ['🎋','⭐'], motion: 'blink' },
+  tanabata_fall: { label: '🎋 七夕 - 降ってくる', emoji: ['🎋','⭐'], motion: 'fall' },
+  tanabata_pop:  { label: '🎋 七夕 - ポンと出る', emoji: ['🎋','⭐'], motion: 'pop' },
+
+  tsukimi:       { label: '🌕 お月見 - ポンと出る', emoji: ['🌕','🐰'], motion: 'pop' },
+  tsukimi_fall:  { label: '🌕 お月見 - 降ってくる', emoji: ['🌕','🐰'], motion: 'fall' },
+  tsukimi_blink: { label: '🌕 お月見 - 点滅',       emoji: ['🌕','🐰'], motion: 'blink' },
+
+  koinobori:      { label: '🎏 鯉のぼり（こどもの日）- 横に流れる', emoji: ['🎏'], motion: 'drift' },
+  koinobori_pop:  { label: '🎏 鯉のぼり（こどもの日）- ポンと出る', emoji: ['🎏'], motion: 'pop' },
+  koinobori_fall: { label: '🎏 鯉のぼり（こどもの日）- 降ってくる', emoji: ['🎏'], motion: 'fall' },
+
+  halloween:       { label: '🎃 ハロウィン - ポンと出る', emoji: ['🎃','👻'], motion: 'pop' },
+  halloween_fall:  { label: '🎃 ハロウィン - 降ってくる', emoji: ['🎃','👻'], motion: 'fall' },
+  halloween_blink: { label: '🎃 ハロウィン - 点滅',       emoji: ['🎃','👻'], motion: 'blink' },
 };
 
 // 演出用のCSS（降ってくる・浮かび上がる・横に流れる・ポンと出て消える、の4種類の動き）を、
