@@ -71,9 +71,7 @@
   <div id="msg" class="msg"></div>
   <div class="form-box">
     <div class="form-row">
-      <label>名称</label>
-      <input type="text" id="f_label" placeholder="例：お正月">
-      <label style="margin-left:10px;">開始</label>
+      <label>開始</label>
       <span class="md-pair">
         <input type="number" id="f_start_m" min="1" max="12" placeholder="月">月
         <input type="number" id="f_start_d" min="1" max="31" placeholder="日">日
@@ -101,7 +99,6 @@
     <table id="main-table" style="display:none">
       <thead>
         <tr>
-          <th>名称</th>
           <th>期間</th>
           <th>演出</th>
           <th>有効</th>
@@ -169,7 +166,6 @@
       eventRows.forEach(r => {
         const tr = document.createElement('tr');
         tr.innerHTML = `
-          <td>${r.label || '－'}</td>
           <td>${formatMd(r.month_start, r.day_start)} 〜 ${formatMd(r.month_end, r.day_end)}</td>
           <td>
             <span class="chip">${(BANMEN_THEME_PRESETS[r.theme_key] || {}).label || r.theme_key}</span>
@@ -184,7 +180,6 @@
 
     async function addEvent() {
       if (!canEdit()) { showMsg('閲覧のみモードのため登録できません', 'err'); return; }
-      const label = document.getElementById('f_label').value.trim();
       const sm = parseInt(document.getElementById('f_start_m').value, 10);
       const sd = parseInt(document.getElementById('f_start_d').value, 10);
       const em = parseInt(document.getElementById('f_end_m').value, 10);
@@ -194,16 +189,16 @@
       if (!sm || !sd || !em || !ed) { showFormMsg('開始・終了の月日をすべて入力してください'); return; }
       if (sm < 1 || sm > 12 || em < 1 || em > 12 || sd < 1 || sd > 31 || ed < 1 || ed > 31) { showFormMsg('月日の値が正しくありません'); return; }
 
+      const themeLabel = (BANMEN_THEME_PRESETS[theme] || {}).label || theme;
       const insert = {
-        label: label || null, month_start: sm, day_start: sd, month_end: em, day_end: ed,
+        label: null, month_start: sm, day_start: sd, month_end: em, day_end: ed,
         theme_key: theme, enabled: true,
       };
       const { error } = await sb.from('shift_banmen_event').insert(insert);
       if (error) { showMsg('登録に失敗しました: ' + error.message, 'err'); return; }
 
-      logChange('盤面の演出設定', '追加', `${label || '（名称なし）'}（${formatMd(sm, sd)}〜${formatMd(em, ed)}）`, `演出: ${(BANMEN_THEME_PRESETS[theme] || {}).label || theme}`);
+      logChange('盤面の演出設定', '追加', `${themeLabel}（${formatMd(sm, sd)}〜${formatMd(em, ed)}）`, '');
 
-      document.getElementById('f_label').value = '';
       document.getElementById('f_start_m').value = '';
       document.getElementById('f_start_d').value = '';
       document.getElementById('f_end_m').value = '';
@@ -218,7 +213,7 @@
       const { error } = await sb.from('shift_banmen_event').update({ enabled: checked }).eq('id', id);
       if (error) { showMsg('更新に失敗しました: ' + error.message, 'err'); return; }
       const target = eventRows.find(r => r.id === id);
-      if (target) logChange('盤面の演出設定', checked ? '有効化' : '無効化', target.label || '（名称なし）', '');
+      if (target) logChange('盤面の演出設定', checked ? '有効化' : '無効化', (BANMEN_THEME_PRESETS[target.theme_key] || {}).label || target.theme_key, '');
       await loadEvents();
     }
 
@@ -228,7 +223,7 @@
       const target = eventRows.find(r => r.id === id);
       const { error } = await sb.from('shift_banmen_event').delete().eq('id', id);
       if (error) { showMsg('削除に失敗しました: ' + error.message, 'err'); return; }
-      if (target) logChange('盤面の演出設定', '削除', target.label || '（名称なし）', '');
+      if (target) logChange('盤面の演出設定', '削除', (BANMEN_THEME_PRESETS[target.theme_key] || {}).label || target.theme_key, '');
       showMsg('削除しました', 'ok');
       await loadEvents();
     }
