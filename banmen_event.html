@@ -173,7 +173,7 @@
           <td>${formatMd(r.month_start, r.day_start)} 〜 ${formatMd(r.month_end, r.day_end)}</td>
           <td>
             <span class="chip">${(BANMEN_THEME_PRESETS[r.theme_key] || {}).label || r.theme_key}</span>
-            <button class="btn-preview" style="margin-left:6px;" onclick="previewTheme('${r.theme_key}', ${JSON.stringify((BANMEN_THEME_PRESETS[r.theme_key] || {}).label || r.theme_key)})">👁 確認</button>
+            <button class="btn-preview" style="margin-left:6px;" onclick="previewTheme('${r.theme_key}')">👁 確認</button>
           </td>
           <td><input type="checkbox" class="enabled-toggle" ${r.enabled ? 'checked' : ''} onchange="toggleEnabled(${r.id}, this.checked)"></td>
           <td><button class="btn-del" onclick="deleteEvent(${r.id})">削除</button></td>
@@ -235,19 +235,18 @@
 
     // 「確認」ボタン：選んでいるテーマの動きを、その場でプレビュー表示する
     function previewSelectedTheme() {
-      const sel = document.getElementById('f_theme');
-      const theme = sel.value;
-      const label = sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : theme;
-      previewTheme(theme, label);
+      previewTheme(document.getElementById('f_theme').value);
     }
 
     // 演出テーマ1つを、画面いっぱいに大きく表示して確認できるようにする
-    function previewTheme(themeKey, label) {
+    // ラベル（名前）はBANMEN_THEME_PRESETSから自分で調べるので、テーマのキーだけ渡せばよい
+    function previewTheme(themeKey) {
       const overlay = document.getElementById('preview-overlay');
       const labelEl = document.getElementById('preview-label');
       const noneEl = document.getElementById('preview-none');
-      labelEl.textContent = '👁 確認中：' + label;
       const preset = BANMEN_THEME_PRESETS[themeKey];
+      const label = preset ? preset.label : themeKey;
+      labelEl.textContent = '👁 確認中：' + label;
       const hasEmoji = preset && preset.emoji && preset.emoji.length > 0;
       noneEl.style.display = hasEmoji ? 'none' : '';
       overlay.style.display = 'flex';
