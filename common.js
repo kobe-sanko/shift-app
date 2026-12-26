@@ -398,6 +398,46 @@ const BANMEN_THEME_PRESETS = {
   halloween:       { label: '🎃 ハロウィン - ポンと出る', emoji: ['🎃','👻'], motion: 'pop' },
   halloween_fall:  { label: '🎃 ハロウィン - 降ってくる', emoji: ['🎃','👻'], motion: 'fall' },
   halloween_blink: { label: '🎃 ハロウィン - 点滅',       emoji: ['🎃','👻'], motion: 'blink' },
+
+  // ------------------------------------------------------------
+  // ここから下は「雪以外に何かないか」という相談を受けて追加した、月ごとの別テーマ案。
+  // 動き方の違いではなく、絵柄そのものが違うバリエーション（banmen_event.htmlで見比べられる）
+  // ------------------------------------------------------------
+  kadomatsu:    { label: '🎍 門松・松竹梅（1月）',       emoji: ['🎍'], motion: 'pop' },
+  takoage:      { label: '🪁 凧あげ（1月）',             emoji: ['🪁'], motion: 'drift' },
+
+  oniface:      { label: '👺 鬼のお面（2月）',           emoji: ['👺'], motion: 'pop' },
+  ehomaki:      { label: '🍙 恵方巻（2月）',             emoji: ['🍙'], motion: 'pop' },
+
+  sotsugyo:     { label: '🎓 卒業シーズン（3月）',       emoji: ['🎓'], motion: 'pop' },
+  nanohana:     { label: '🌼 菜の花（3月）',             emoji: ['🌼'], motion: 'pop' },
+
+  nyugakushiki: { label: '🎒 入学式（4月）',             emoji: ['🎒'], motion: 'pop' },
+  chou:         { label: '🦋 ちょうちょ（4月）',         emoji: ['🦋'], motion: 'float' },
+
+  kabuto:       { label: '⚔️ 兜・五月人形（5月）',       emoji: ['⚔️'], motion: 'pop' },
+  shinryoku:    { label: '🌿 新緑（5月）',               emoji: ['🌿'], motion: 'pop' },
+
+  katatsumuri:  { label: '🐌 かたつむり（6月）',         emoji: ['🐌'], motion: 'pop' },
+  kaeru:        { label: '🐸 蛙（かえる）（6月）',       emoji: ['🐸'], motion: 'pop' },
+
+  furin:        { label: '🎐 風鈴（7月）',               emoji: ['🎐'], motion: 'drift' },
+  yukata:       { label: '👘 浴衣（7月）',               emoji: ['👘'], motion: 'pop' },
+
+  suikawari:    { label: '🍉 西瓜割り（8月）',           emoji: ['🍉'], motion: 'pop' },
+  kingyo:       { label: '🐠 金魚すくい（8月）',         emoji: ['🐠'], motion: 'drift' },
+
+  susuki:       { label: '🌾 すすき（9月）',             emoji: ['🌾'], motion: 'pop' },
+  kuri:         { label: '🌰 栗（くり）（9月）',         emoji: ['🌰'], motion: 'fall' },
+
+  yakiimo:      { label: '🍠 焼き芋（10月）',            emoji: ['🍠'], motion: 'pop' },
+  donguri:      { label: '🌰 どんぐり（10月）',          emoji: ['🌰'], motion: 'fall' },
+
+  shichigosan:  { label: '👘 七五三（11月）',            emoji: ['👘'], motion: 'pop' },
+  dokusho:      { label: '📚 読書の秋（11月）',          emoji: ['📚'], motion: 'pop' },
+
+  osoji:        { label: '🧹 年末の大掃除（12月）',      emoji: ['🧹'], motion: 'pop' },
+  toshikoshi:   { label: '🍜 年越しそば（12月）',        emoji: ['🍜'], motion: 'pop' },
 };
 
 // 演出用のCSS（降ってくる・浮かび上がる・横に流れる・ポンと出て消える、の4種類の動き）を、
