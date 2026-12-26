@@ -344,101 +344,24 @@ function buildKyujitsuCodeMap(bushos) {
 // 月ごとに3パターンずつ比べられるよう、同じ絵文字で動きだけ変えた「〜_pop」「〜_fall」「〜_blink」の
 // バリエーションも用意している。banmen_event.htmlの確認ボタンで見比べて、気に入ったものだけ
 // 有効にすればよい（他は登録したまま無効にしておける）。
+// 月ごとに1つずつ、演出のテーマを固定で決めている（1月〜12月の12個だけ）。
+// name：設定画面などに出す短い名前（例：「雪」）。label：この中で使う詳しい説明。
 const BANMEN_THEME_PRESETS = {
-  none:        { label: 'なし（演出なし）',               emoji: [],                 motion: 'pop' },
+  none:  { label: 'なし（演出なし）', name: 'なし', emoji: [], motion: 'pop' },
 
   // 雪の色を白くはっきり見せるため、color（文字の色）とglow（周りの光彩）を指定している
-  snow:        { label: '❄ 雪（お正月・クリスマス）- 降ってくる', emoji: ['❄','❅','❆'], motion: 'fall',  color: '#ffffff', glow: '#2f6fb3' },
-  snow_pop:    { label: '❄ 雪（お正月・クリスマス）- ポンと出る', emoji: ['❄','❅','❆'], motion: 'pop',   color: '#ffffff', glow: '#2f6fb3' },
-  snow_blink:  { label: '❄ 雪（お正月・クリスマス）- 点滅',       emoji: ['❄','❅','❆'], motion: 'blink', color: '#ffffff', glow: '#2f6fb3' },
-
-  sakura:       { label: '🌸 桜吹雪（入学・お花見）- 降ってくる', emoji: ['🌸'], motion: 'fall' },
-  sakura_pop:   { label: '🌸 桜吹雪（入学・お花見）- ポンと出る', emoji: ['🌸'], motion: 'pop' },
-  sakura_blink: { label: '🌸 桜吹雪（入学・お花見）- 点滅',       emoji: ['🌸'], motion: 'blink' },
-
-  confetti:    { label: '🎊 紙吹雪（お祝い）',             emoji: ['🎊','🎉','✨'],    motion: 'fall' },
-
-  momiji:       { label: '🍁 紅葉 - 降ってくる', emoji: ['🍁','🍂'], motion: 'fall' },
-  momiji_pop:   { label: '🍁 紅葉 - ポンと出る', emoji: ['🍁','🍂'], motion: 'pop' },
-  momiji_blink: { label: '🍁 紅葉 - 点滅',       emoji: ['🍁','🍂'], motion: 'blink' },
-
-  tsuyu:       { label: '☔ 傘・雨（梅雨）- 降ってくる', emoji: ['☔','💧'], motion: 'fall' },
-  tsuyu_pop:   { label: '☔ 傘・雨（梅雨）- ポンと出る', emoji: ['☔','💧'], motion: 'pop' },
-  tsuyu_blink: { label: '☔ 傘・雨（梅雨）- 点滅',       emoji: ['☔','💧'], motion: 'blink' },
-
-  christmas:       { label: '🎄 クリスマス - 降ってくる', emoji: ['❄','🎄','🎅'], motion: 'fall' },
-  christmas_pop:   { label: '🎄 クリスマス - ポンと出る', emoji: ['❄','🎄','🎅'], motion: 'pop' },
-  christmas_blink: { label: '🎄 クリスマス - 点滅',       emoji: ['❄','🎄','🎅'], motion: 'blink' },
-
-  mamemaki:       { label: '👹 豆まき（節分）- ポンと出る', emoji: ['🫘','👹'], motion: 'pop' },
-  mamemaki_fall:  { label: '👹 豆まき（節分）- 降ってくる', emoji: ['🫘','👹'], motion: 'fall' },
-  mamemaki_blink: { label: '👹 豆まき（節分）- 点滅',       emoji: ['🫘','👹'], motion: 'blink' },
-
-  hanabi:      { label: '🎆 花火（夏祭り）- 点滅',       emoji: ['🎆','✨'], motion: 'blink' },
-  hanabi_fall: { label: '🎆 花火（夏祭り）- 降ってくる', emoji: ['🎆','✨'], motion: 'fall' },
-  hanabi_pop:  { label: '🎆 花火（夏祭り）- ポンと出る', emoji: ['🎆','✨'], motion: 'pop' },
-
-  kirakira:    { label: '✨ キラキラ星（いつでも）',        emoji: ['⭐','✨'],        motion: 'blink' },
-
-  hinamatsuri:       { label: '🎎 ひな祭り - ポンと出る', emoji: ['🎎','🌸'], motion: 'pop' },
-  hinamatsuri_fall:  { label: '🎎 ひな祭り - 降ってくる', emoji: ['🎎','🌸'], motion: 'fall' },
-  hinamatsuri_blink: { label: '🎎 ひな祭り - 点滅',       emoji: ['🎎','🌸'], motion: 'blink' },
-
-  tanabata:      { label: '🎋 七夕 - 点滅',       emoji: ['🎋','⭐'], motion: 'blink' },
-  tanabata_fall: { label: '🎋 七夕 - 降ってくる', emoji: ['🎋','⭐'], motion: 'fall' },
-  tanabata_pop:  { label: '🎋 七夕 - ポンと出る', emoji: ['🎋','⭐'], motion: 'pop' },
-
-  tsukimi:       { label: '🌕 お月見 - ポンと出る', emoji: ['🌕','🐰'], motion: 'pop' },
-  tsukimi_fall:  { label: '🌕 お月見 - 降ってくる', emoji: ['🌕','🐰'], motion: 'fall' },
-  tsukimi_blink: { label: '🌕 お月見 - 点滅',       emoji: ['🌕','🐰'], motion: 'blink' },
-
-  koinobori:      { label: '🎏 鯉のぼり（こどもの日）- 横に流れる', emoji: ['🎏'], motion: 'drift' },
-  koinobori_pop:  { label: '🎏 鯉のぼり（こどもの日）- ポンと出る', emoji: ['🎏'], motion: 'pop' },
-  koinobori_fall: { label: '🎏 鯉のぼり（こどもの日）- 降ってくる', emoji: ['🎏'], motion: 'fall' },
-
-  halloween:       { label: '🎃 ハロウィン - ポンと出る', emoji: ['🎃','👻'], motion: 'pop' },
-  halloween_fall:  { label: '🎃 ハロウィン - 降ってくる', emoji: ['🎃','👻'], motion: 'fall' },
-  halloween_blink: { label: '🎃 ハロウィン - 点滅',       emoji: ['🎃','👻'], motion: 'blink' },
-
-  // ------------------------------------------------------------
-  // ここから下は「雪以外に何かないか」という相談を受けて追加した、月ごとの別テーマ案。
-  // 動き方の違いではなく、絵柄そのものが違うバリエーション（banmen_event.htmlで見比べられる）
-  // ------------------------------------------------------------
-  kadomatsu:    { label: '🎍 門松・松竹梅（1月）',       emoji: ['🎍'], motion: 'pop' },
-  takoage:      { label: '🪁 凧あげ（1月）',             emoji: ['🪁'], motion: 'drift' },
-
-  oniface:      { label: '👺 鬼のお面（2月）',           emoji: ['👺'], motion: 'pop' },
-  ehomaki:      { label: '🍙 恵方巻（2月）',             emoji: ['🍙'], motion: 'pop' },
-
-  sotsugyo:     { label: '🎓 卒業シーズン（3月）',       emoji: ['🎓'], motion: 'pop' },
-  nanohana:     { label: '🌼 菜の花（3月）',             emoji: ['🌼'], motion: 'pop' },
-
-  nyugakushiki: { label: '🎒 入学式（4月）',             emoji: ['🎒'], motion: 'pop' },
-  chou:         { label: '🦋 ちょうちょ（4月）',         emoji: ['🦋'], motion: 'float' },
-
-  kabuto:       { label: '⚔️ 兜・五月人形（5月）',       emoji: ['⚔️'], motion: 'pop' },
-  shinryoku:    { label: '🌿 新緑（5月）',               emoji: ['🌿'], motion: 'pop' },
-
-  katatsumuri:  { label: '🐌 かたつむり（6月）',         emoji: ['🐌'], motion: 'pop' },
-  kaeru:        { label: '🐸 蛙（かえる）（6月）',       emoji: ['🐸'], motion: 'pop' },
-
-  furin:        { label: '🎐 風鈴（7月）',               emoji: ['🎐'], motion: 'drift' },
-  yukata:       { label: '👘 浴衣（7月）',               emoji: ['👘'], motion: 'pop' },
-
-  suikawari:    { label: '🍉 西瓜割り（8月）',           emoji: ['🍉'], motion: 'pop' },
-  kingyo:       { label: '🐠 金魚すくい（8月）',         emoji: ['🐠'], motion: 'drift' },
-
-  susuki:       { label: '🌾 すすき（9月）',             emoji: ['🌾'], motion: 'pop' },
-  kuri:         { label: '🌰 栗（くり）（9月）',         emoji: ['🌰'], motion: 'fall' },
-
-  yakiimo:      { label: '🍠 焼き芋（10月）',            emoji: ['🍠'], motion: 'pop' },
-  donguri:      { label: '🌰 どんぐり（10月）',          emoji: ['🌰'], motion: 'fall' },
-
-  shichigosan:  { label: '👘 七五三（11月）',            emoji: ['👘'], motion: 'pop' },
-  dokusho:      { label: '📚 読書の秋（11月）',          emoji: ['📚'], motion: 'pop' },
-
-  osoji:        { label: '🧹 年末の大掃除（12月）',      emoji: ['🧹'], motion: 'pop' },
-  toshikoshi:   { label: '🍜 年越しそば（12月）',        emoji: ['🍜'], motion: 'pop' },
+  snow:        { label: '❄ 雪（1月）',       name: '雪',       emoji: ['❄','❅','❆'], motion: 'fall',  color: '#ffffff', glow: '#2f6fb3' },
+  mamemaki:    { label: '👹 豆まき（2月）',   name: '豆まき',   emoji: ['🫘','👹'],    motion: 'pop' },
+  hinamatsuri: { label: '🎎 ひな祭り（3月）', name: 'ひな祭り', emoji: ['🎎','🌸'],    motion: 'pop' },
+  sakura:      { label: '🌸 桜（4月）',       name: '桜',       emoji: ['🌸'],         motion: 'fall' },
+  koinobori:   { label: '🎏 鯉のぼり（5月）', name: '鯉のぼり', emoji: ['🎏'],         motion: 'drift' },
+  tsuyu:       { label: '☔ 梅雨（6月）',     name: '梅雨',     emoji: ['☔','💧'],    motion: 'fall' },
+  tanabata:    { label: '🎋 七夕（7月）',     name: '七夕',     emoji: ['🎋','⭐'],    motion: 'blink' },
+  hanabi:      { label: '🎆 花火（8月）',     name: '花火',     emoji: ['🎆','✨'],    motion: 'blink' },
+  tsukimi:     { label: '🌕 お月見（9月）',   name: 'お月見',   emoji: ['🌕','🐰'],    motion: 'pop' },
+  halloween:   { label: '🎃 ハロウィン（10月）', name: 'ハロウィン', emoji: ['🎃','👻'], motion: 'pop' },
+  momiji:      { label: '🍁 紅葉（11月）',    name: '紅葉',     emoji: ['🍁','🍂'],    motion: 'fall' },
+  christmas:   { label: '🎄 クリスマス（12月）', name: 'クリスマス', emoji: ['❄','🎄','🎅'], motion: 'fall' },
 };
 
 // 演出用のCSS（降ってくる・浮かび上がる・横に流れる・ポンと出て消える、の4種類の動き）を、
