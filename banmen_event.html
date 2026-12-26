@@ -15,13 +15,26 @@
     .msg.ok  { background: #d4edda; color: #155724; display: block; }
     .msg.err { background: #fdecea; color: #c0392b; display: block; }
     .sticky-header { position: sticky; top: 0; z-index: 20; background: #f5f5f5; padding-top: 2px; padding-bottom: 6px; }
-    .table-wrap { max-width: 700px; margin: 0 auto; }
-    table { border-collapse: collapse; background: white; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.1); font-size: 0.9rem; width: 100%; }
-    th, td { padding: 9px 10px; text-align: center; border-bottom: 1px solid #eee; }
+    .form-box {
+      background: white; border-radius: 8px; padding: 14px; margin: 0 auto 16px; max-width: 900px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.1); display: flex; flex-direction: column; gap: 10px;
+    }
+    .form-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .form-row label { font-size: 0.8rem; color: #555; white-space: nowrap; }
+    .form-row input[type="number"] { font-size: 0.85rem; padding: 5px 4px; border: 1px solid #ccc; border-radius: 4px; width: 50px; text-align: center; }
+    .form-row select { font-size: 0.85rem; padding: 5px 8px; border: 1px solid #ccc; border-radius: 4px; }
+    .md-pair { display: inline-flex; align-items: center; gap: 2px; }
+    .btn { font-size: 0.82rem; padding: 6px 16px; border: none; border-radius: 4px; cursor: pointer; color: white; }
+    .btn-add { background: #27ae60; }
+    .btn-del { background: none; border: none; color: #c0392b; cursor: pointer; font-size: 0.78rem; text-decoration: underline; }
+    .table-wrap { max-width: 900px; margin: 0 auto; }
+    table { border-collapse: collapse; background: white; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.1); font-size: 0.85rem; width: 100%; }
+    th, td { padding: 7px 10px; text-align: center; border-bottom: 1px solid #eee; }
     th { background: #eee; position: sticky; top: var(--sticky-offset, 0px); z-index: 15; }
-    .chip { display: inline-block; padding: 2px 12px; border-radius: 10px; font-size: 0.85rem; font-weight: bold; background: #eee; color: #555; }
-    .enabled-toggle { cursor: pointer; transform: scale(1.2); }
+    .chip { display: inline-block; padding: 2px 10px; border-radius: 10px; font-size: 0.78rem; font-weight: bold; background: #eee; color: #555; }
+    .enabled-toggle { cursor: pointer; }
     .loading { text-align: center; padding: 20px; color: #888; }
+    .empty-msg { text-align: center; padding: 20px; color: #aaa; }
     .btn-preview { font-size: 0.78rem; padding: 4px 10px; border: 1px solid #4a90e2; border-radius: 4px; background: white; color: #4a90e2; cursor: pointer; }
     .btn-preview:hover { background: #eaf3fc; }
     .preview-overlay {
@@ -48,13 +61,36 @@
 <body>
 
   <div class="desc">
-    盤面（banmen.html）に出す「お楽しみの演出」を、月ごとに1つずつ設定できます。「有効」のチェックを入れた月だけ、その月のあいだ画面に演出（雪など）が出ます。「確認」ボタンを押すと、その演出をその場で見ることができます。実際の業務には関係ない、見た目だけの飾りです。
+    盤面（banmen.html）に出す「お楽しみの演出」を、ここで自由に設定できます。1月は「雪」に決まっています。2月〜12月はまだ検討中なので、候補がいくつか並んでいます。「確認」ボタンで見比べて、気に入ったものだけ「有効」にしてください（他の候補は無効のまま残しておけます）。実際の業務には関係ない、見た目だけの飾りです。
   </div>
 
   <div class="sticky-header">
   <h1>🎉 盤面の演出設定</h1>
   <a class="back" href="index.html">← メニューへ</a>
   <div id="msg" class="msg"></div>
+  <div class="form-box">
+    <div class="form-row">
+      <label>開始</label>
+      <span class="md-pair">
+        <input type="number" id="f_start_m" min="1" max="12" placeholder="月">月
+        <input type="number" id="f_start_d" min="1" max="31" placeholder="日">日
+      </span>
+      <label>終了</label>
+      <span class="md-pair">
+        <input type="number" id="f_end_m" min="1" max="12" placeholder="月">月
+        <input type="number" id="f_end_d" min="1" max="31" placeholder="日">日
+      </span>
+    </div>
+    <div class="form-row">
+      <label>演出テーマ</label>
+      <select id="f_theme"></select>
+      <button type="button" class="btn-preview" onclick="previewSelectedTheme()">👁 確認</button>
+    </div>
+    <div class="form-row">
+      <button class="btn btn-add" onclick="addEvent()">登録</button>
+      <span id="f-msg" style="font-size:0.78rem;color:#888;"></span>
+    </div>
+  </div>
   </div>
 
   <div id="loading" class="loading">読み込み中...</div>
@@ -62,13 +98,15 @@
     <table id="main-table" style="display:none">
       <thead>
         <tr>
-          <th>月</th>
+          <th>期間</th>
           <th>演出</th>
-          <th style="width:70px">有効</th>
+          <th>有効</th>
+          <th style="width:60px">削除</th>
         </tr>
       </thead>
       <tbody id="tbody"></tbody>
     </table>
+    <div id="empty-msg" class="empty-msg" style="display:none">まだ登録されていません</div>
   </div>
 
   <!-- 演出の確認（プレビュー）画面。ボタンを押すと、実際の動きをここで見られる -->
@@ -82,48 +120,93 @@
   </div>
 
   <script>
-    // 1月〜12月、月ごとに1行ずつ。DBの行（shift_banmen_event）を月番号で引けるようにしておく
     let eventRows = [];
 
+    // BANMEN_THEME_PRESETS（common.js）から、テーマ選択プルダウンの選択肢を作る
+    function buildThemeSelect() {
+      const sel = document.getElementById('f_theme');
+      Object.entries(BANMEN_THEME_PRESETS).forEach(([key, preset]) => {
+        const opt = document.createElement('option');
+        opt.value = key;
+        opt.textContent = preset.name || preset.label;
+        sel.appendChild(opt);
+      });
+    }
+
     async function init() {
+      buildThemeSelect();
       lockMasterFormIfNeeded('.enabled-toggle');
       await loadEvents();
       document.getElementById('loading').style.display = 'none';
     }
 
     async function loadEvents() {
-      const { data, error } = await sb.from('shift_banmen_event').select('*').order('month_start');
+      const { data, error } = await sb.from('shift_banmen_event').select('*').order('month_start').order('day_start');
       if (error) { showMsg('データの読み込みに失敗しました: ' + error.message, 'err'); return; }
       eventRows = data || [];
       renderTable();
     }
 
+    function formatMd(m, d) {
+      return `${m}/${d}`;
+    }
+
     function renderTable() {
       const tbody = document.getElementById('tbody');
       tbody.innerHTML = '';
+      if (eventRows.length === 0) {
+        document.getElementById('main-table').style.display = 'none';
+        document.getElementById('empty-msg').style.display = '';
+        return;
+      }
       document.getElementById('main-table').style.display = '';
+      document.getElementById('empty-msg').style.display = 'none';
 
-      for (let month = 1; month <= 12; month++) {
-        const r = eventRows.find(row => row.month_start === month);
-        const tr = document.createElement('tr');
-        if (!r) {
-          // この月はまだ登録がない場合（通常は起きない想定）
-          tr.innerHTML = `<td>${month}月</td><td colspan="2" style="color:#aaa;">未設定</td>`;
-          tbody.appendChild(tr);
-          continue;
-        }
+      eventRows.forEach(r => {
         const preset = BANMEN_THEME_PRESETS[r.theme_key] || {};
-        const name = preset.name || preset.label || r.theme_key;
+        const tr = document.createElement('tr');
         tr.innerHTML = `
-          <td>${month}月</td>
+          <td>${formatMd(r.month_start, r.day_start)} 〜 ${formatMd(r.month_end, r.day_end)}</td>
           <td>
-            <span class="chip">${name}</span>
-            <button class="btn-preview" style="margin-left:8px;" onclick="previewTheme('${r.theme_key}')">👁 確認</button>
+            <span class="chip">${preset.name || preset.label || r.theme_key}</span>
+            <button class="btn-preview" style="margin-left:6px;" onclick="previewTheme('${r.theme_key}')">👁 確認</button>
           </td>
           <td><input type="checkbox" class="enabled-toggle" ${r.enabled ? 'checked' : ''} onchange="toggleEnabled(${r.id}, this.checked)"></td>
+          <td><button class="btn-del" onclick="deleteEvent(${r.id})">削除</button></td>
         `;
         tbody.appendChild(tr);
-      }
+      });
+    }
+
+    async function addEvent() {
+      if (!canEdit()) { showMsg('閲覧のみモードのため登録できません', 'err'); return; }
+      const sm = parseInt(document.getElementById('f_start_m').value, 10);
+      const sd = parseInt(document.getElementById('f_start_d').value, 10);
+      const em = parseInt(document.getElementById('f_end_m').value, 10);
+      const ed = parseInt(document.getElementById('f_end_d').value, 10);
+      const theme = document.getElementById('f_theme').value;
+
+      if (!sm || !sd || !em || !ed) { showFormMsg('開始・終了の月日をすべて入力してください'); return; }
+      if (sm < 1 || sm > 12 || em < 1 || em > 12 || sd < 1 || sd > 31 || ed < 1 || ed > 31) { showFormMsg('月日の値が正しくありません'); return; }
+
+      const preset = BANMEN_THEME_PRESETS[theme] || {};
+      const themeLabel = preset.name || preset.label || theme;
+      const insert = {
+        label: null, month_start: sm, day_start: sd, month_end: em, day_end: ed,
+        theme_key: theme, enabled: true,
+      };
+      const { error } = await sb.from('shift_banmen_event').insert(insert);
+      if (error) { showMsg('登録に失敗しました: ' + error.message, 'err'); return; }
+
+      logChange('盤面の演出設定', '追加', `${themeLabel}（${formatMd(sm, sd)}〜${formatMd(em, ed)}）`, '');
+
+      document.getElementById('f_start_m').value = '';
+      document.getElementById('f_start_d').value = '';
+      document.getElementById('f_end_m').value = '';
+      document.getElementById('f_end_d').value = '';
+      document.getElementById('f_theme').value = 'none';
+      showMsg('登録しました', 'ok');
+      await loadEvents();
     }
 
     async function toggleEnabled(id, checked) {
@@ -138,7 +221,27 @@
       await loadEvents();
     }
 
+    async function deleteEvent(id) {
+      if (!canEdit()) { showMsg('閲覧のみモードのため削除できません', 'err'); return; }
+      if (!confirm('この演出を削除しますか？')) return;
+      const target = eventRows.find(r => r.id === id);
+      const { error } = await sb.from('shift_banmen_event').delete().eq('id', id);
+      if (error) { showMsg('削除に失敗しました: ' + error.message, 'err'); return; }
+      if (target) {
+        const preset = BANMEN_THEME_PRESETS[target.theme_key] || {};
+        logChange('盤面の演出設定', '削除', preset.name || preset.label || target.theme_key, '');
+      }
+      showMsg('削除しました', 'ok');
+      await loadEvents();
+    }
+
+    // 「確認」ボタン：選んでいるテーマの動きを、その場でプレビュー表示する
+    function previewSelectedTheme() {
+      previewTheme(document.getElementById('f_theme').value);
+    }
+
     // 演出テーマ1つを、画面いっぱいに大きく表示して確認できるようにする
+    // 名前はBANMEN_THEME_PRESETSから自分で調べるので、テーマのキーだけ渡せばよい
     function previewTheme(themeKey) {
       const overlay = document.getElementById('preview-overlay');
       const labelEl = document.getElementById('preview-label');
@@ -160,6 +263,13 @@
     function closePreview() {
       document.getElementById('preview-overlay').style.display = 'none';
       clearBanmenEffects();
+    }
+
+    function showFormMsg(text) {
+      const el = document.getElementById('f-msg');
+      el.textContent = text;
+      el.style.color = '#c0392b';
+      setTimeout(() => { el.textContent = ''; }, 3000);
     }
 
     function showMsg(text, type) {
