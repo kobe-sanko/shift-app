@@ -401,10 +401,38 @@ const BANMEN_THEME_PRESETS = {
   furin:         { label: '🎐 風鈴（7月）',             name: '風鈴',               emoji: ['🎐'], motion: 'drift' },
   yukata:        { label: '👘 浴衣（7月）',             name: '浴衣',               emoji: ['👘'], motion: 'pop' },
 
-  // 花火：絵文字ではなく、自分で描いた花火の絵（SVG、光が放射状に広がる形）を使っている
-  hanabi:      { label: '🎆 花火（8月）- 点滅',       name: '花火（点滅）',       emoji: [], shape: 'hanabi_burst', motion: 'blink', color: '#ffca28', glow: '#ff6f00' },
-  hanabi_fall: { label: '🎆 花火（8月）- 降ってくる', name: '花火（降ってくる）', emoji: [], shape: 'hanabi_burst', motion: 'fall', color: '#ffca28', glow: '#ff6f00' },
-  hanabi_pop:  { label: '🎆 花火（8月）- ポンと出る', name: '花火（ポン）',       emoji: [], shape: 'hanabi_burst', motion: 'pop', color: '#ffca28', glow: '#ff6f00' },
+  // 花火：絵文字ではなく、自分で描いた花火の絵（SVG、光が放射状に広がる形）を使っている。
+  // colorSetで色を金・赤・青・緑・ピンク・紫からランダムに選び、sizeRangeで大小さまざまな大きさにしている
+  hanabi:      { label: '🎆 花火（8月）- 点滅',       name: '花火（点滅）',       emoji: [], shape: 'hanabi_burst', motion: 'blink',
+    sizeRange: [0.8, 2.8],
+    colorSet: [
+      { color: '#ffca28', glow: '#ff6f00' },
+      { color: '#ff5252', glow: '#c62828' },
+      { color: '#448aff', glow: '#1565c0' },
+      { color: '#69f0ae', glow: '#1b5e20' },
+      { color: '#ff4fa3', glow: '#ad1457' },
+      { color: '#b388ff', glow: '#512da8' },
+    ] },
+  hanabi_fall: { label: '🎆 花火（8月）- 降ってくる', name: '花火（降ってくる）', emoji: [], shape: 'hanabi_burst', motion: 'fall',
+    sizeRange: [0.8, 2.8],
+    colorSet: [
+      { color: '#ffca28', glow: '#ff6f00' },
+      { color: '#ff5252', glow: '#c62828' },
+      { color: '#448aff', glow: '#1565c0' },
+      { color: '#69f0ae', glow: '#1b5e20' },
+      { color: '#ff4fa3', glow: '#ad1457' },
+      { color: '#b388ff', glow: '#512da8' },
+    ] },
+  hanabi_pop:  { label: '🎆 花火（8月）- ポンと出る', name: '花火（ポン）',       emoji: [], shape: 'hanabi_burst', motion: 'pop',
+    sizeRange: [0.8, 2.8],
+    colorSet: [
+      { color: '#ffca28', glow: '#ff6f00' },
+      { color: '#ff5252', glow: '#c62828' },
+      { color: '#448aff', glow: '#1565c0' },
+      { color: '#69f0ae', glow: '#1b5e20' },
+      { color: '#ff4fa3', glow: '#ad1457' },
+      { color: '#b388ff', glow: '#512da8' },
+    ] },
   suikawari:   { label: '🍉 西瓜割り（8月）',         name: '西瓜割り',           emoji: ['🍉'], motion: 'pop' },
   kingyo:      { label: '🐠 金魚すくい（8月）',       name: '金魚すくい',         emoji: ['🐠'], motion: 'drift' },
 
@@ -554,7 +582,10 @@ function startBanmenEffect(themeKey) {
     span.className = 'motion-' + preset.motion;
     const dur = duration();
     const delay = Math.random() * dur; // マイナスの遅延で、最初から途中まで動いている状態にする
-    const size = 0.7 + Math.random() * 0.8;
+    // sizeRangeを指定しているテーマは、大きさの範囲を変える（例：花火はもっと大きいものも混ぜる）
+    const sizeMin = preset.sizeRange ? preset.sizeRange[0] : 0.7;
+    const sizeMax = preset.sizeRange ? preset.sizeRange[1] : 1.5;
+    const size = sizeMin + Math.random() * (sizeMax - sizeMin);
     span.style.left = (Math.random() * 100) + 'vw';
     if (preset.motion === 'drift' || preset.motion === 'pop' || preset.motion === 'blink') {
       span.style.top = (Math.random() * 90) + 'vh';
