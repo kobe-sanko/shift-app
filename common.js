@@ -368,6 +368,12 @@ const BANMEN_THEME_PRESETS = {
   ume:               { label: '🌸 梅（3月）', name: '梅', emoji: [], shape: 'ume_petal', motion: 'flutter', color: '#f2a7c3', glow: '#8a3b57' },
   ume_kou:           { label: '🌸 紅梅（3月）', name: '紅梅', emoji: [], shape: 'ume_petal', motion: 'flutter', color: '#c2185b', glow: '#6a0d36' },
   ume_haku:          { label: '🌸 白梅（3月）', name: '白梅', emoji: [], shape: 'ume_petal', motion: 'flutter', color: '#ffffff', glow: '#777777' },
+  // 紅梅・白梅（半々）：1枚ずつランダムに紅梅色・白梅色のどちらかを選び、混ぜて表示する
+  ume_mix:           { label: '🌸 紅梅・白梅（3月）- 半々', name: '紅梅・白梅（半々）', emoji: [], shape: 'ume_petal', motion: 'flutter',
+    colorSet: [
+      { color: '#c2185b', glow: '#6a0d36' },
+      { color: '#ffffff', glow: '#777777' },
+    ] },
 
   // 桜：絵文字ではなく、自分で描いた桜の花の絵（SVG）を使っている（花びらの先に、桜らしい切れ込みを付けている）
   sakura:       { label: '🌸 桜（4月）', name: '桜', emoji: [], shape: 'sakura_petal', motion: 'flutter', color: '#f6b8d0', glow: '#9c5770' },
@@ -566,20 +572,28 @@ function startBanmenEffect(themeKey) {
     span.style.setProperty('--bob', (Math.random() * 24 - 12) + 'px');
     // flutter（ひらひら）用：左右に揺れる幅をランダムにして、1枚ずつ違う揺れ方にする
     span.style.setProperty('--sway', (20 + Math.random() * 30) + 'px');
-    // 雪など、色をはっきり見せたいテーマは、文字（またはSVGの絵）の色を指定する
-    if (preset.color) span.style.color = preset.color;
-    if (preset.glow) {
+    // 雪など、色をはっきり見せたいテーマは、文字（またはSVGの絵）の色を指定する。
+    // colorSetがある場合（例：紅梅・白梅の半々）は、1枚ずつランダムにどちらかの色を選ぶ
+    let particleColor = preset.color;
+    let particleGlow = preset.glow;
+    if (preset.colorSet && preset.colorSet.length > 0) {
+      const pick = preset.colorSet[Math.floor(Math.random() * preset.colorSet.length)];
+      particleColor = pick.color;
+      particleGlow = pick.glow;
+    }
+    if (particleColor) span.style.color = particleColor;
+    if (particleGlow) {
       if (hasShape) {
         // SVGの絵は文字ではないのでtext-shadowは効かない。filter（drop-shadow）で
         // 周りに光彩を付け、薄い色の背景（実際の盤面など）でも見えやすくする
-        span.style.filter = `drop-shadow(0 0 1px ${preset.glow}) drop-shadow(0 0 2.5px ${preset.glow})`;
+        span.style.filter = `drop-shadow(0 0 1px ${particleGlow}) drop-shadow(0 0 2.5px ${particleGlow})`;
       } else {
         // ぼかしの光彩だけだと、薄い色の背景では見えにくくなるため、
         // はっきりした色の縁取りを四方に付けて、どんな背景でも読めるようにする
         span.style.textShadow =
-          `1px 1px 1px ${preset.glow}, -1px -1px 1px ${preset.glow}, ` +
-          `1px -1px 1px ${preset.glow}, -1px 1px 1px ${preset.glow}, ` +
-          `0 0 6px ${preset.glow}, 0 0 10px ${preset.glow}`;
+          `1px 1px 1px ${particleGlow}, -1px -1px 1px ${particleGlow}, ` +
+          `1px -1px 1px ${particleGlow}, -1px 1px 1px ${particleGlow}, ` +
+          `0 0 6px ${particleGlow}, 0 0 10px ${particleGlow}`;
       }
     }
     // 🌸などの絵文字そのものは、色付きの絵なのでcolor（文字色）では薄くできない。
