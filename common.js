@@ -366,6 +366,9 @@ const BANMEN_THEME_PRESETS = {
   nanohana:          { label: '🌼 菜の花（3月）',               name: '菜の花',               emoji: ['🌼'], motion: 'pop' },
   // 梅には専用の絵文字がないので桜と同じ🌸を使い、4月の桜と同じ「ひらひら・薄い色」設定にしている
   ume:               { label: '🌸 梅（3月）', name: '梅', emoji: ['🌸'], motion: 'flutter', filter: 'brightness(1.25) saturate(0.55) opacity(0.85)' },
+  // 紅梅・白梅は、絵文字（色固定の絵）ではなく、色を自由に指定できる記号「❀」を使っている
+  ume_kou:           { label: '❀ 紅梅（3月）', name: '紅梅', emoji: ['❀'], motion: 'flutter', color: '#c2185b', glow: '#6a0d36' },
+  ume_haku:          { label: '❀ 白梅（3月）', name: '白梅', emoji: ['❀'], motion: 'flutter', color: '#ffffff', glow: '#777777' },
 
   // 桜の絵文字を、もう少し薄いピンクに見せるためfilterを指定している
   sakura:       { label: '🌸 桜（4月）', name: '桜', emoji: ['🌸'], motion: 'flutter', filter: 'brightness(1.25) saturate(0.55) opacity(0.85)' },
