@@ -406,8 +406,9 @@ const BANMEN_THEME_PRESETS = {
   // flashColor：点滅の瞬間、白い閃光からだんだん色が付いていくように見せる効果（花火の点滅だけに使用）
   // durationMultiplier：動きの速さをゆっくりにする（1より大きいほどゆっくり）
   // respawnColor：1回光るたびに場所・色・大きさを引き直し、毎回違う場所に違う色の花火が上がるようにする
+  // bgColor：盤面の背景を夜空のような暗い色に変えて、花火が映えるようにする
   hanabi:      { label: '🎆 花火（8月）- 点滅',       name: '花火（点滅）',       emoji: [], shape: 'hanabi_burst', motion: 'blink',
-    sizeRange: [0.9, 3.2], flashColor: true, durationMultiplier: 1.8, respawnColor: true,
+    sizeRange: [0.9, 3.2], flashColor: true, durationMultiplier: 1.8, respawnColor: true, bgColor: '#070b1f',
     colorSet: [
       { color: '#ffca28', glow: '#ff6f00' },
       { color: '#ff5252', glow: '#c62828' },
@@ -417,7 +418,7 @@ const BANMEN_THEME_PRESETS = {
       { color: '#b388ff', glow: '#512da8' },
     ] },
   hanabi_fall: { label: '🎆 花火（8月）- 降ってくる', name: '花火（降ってくる）', emoji: [], shape: 'hanabi_burst', motion: 'fall',
-    sizeRange: [0.9, 3.2], durationMultiplier: 1.8, respawnColor: true,
+    sizeRange: [0.9, 3.2], durationMultiplier: 1.8, respawnColor: true, bgColor: '#070b1f',
     colorSet: [
       { color: '#ffca28', glow: '#ff6f00' },
       { color: '#ff5252', glow: '#c62828' },
@@ -427,7 +428,7 @@ const BANMEN_THEME_PRESETS = {
       { color: '#b388ff', glow: '#512da8' },
     ] },
   hanabi_pop:  { label: '🎆 花火（8月）- ポンと出る', name: '花火（ポン）',       emoji: [], shape: 'hanabi_burst', motion: 'pop',
-    sizeRange: [0.9, 3.2], durationMultiplier: 1.8, respawnColor: true,
+    sizeRange: [0.9, 3.2], durationMultiplier: 1.8, respawnColor: true, bgColor: '#070b1f',
     colorSet: [
       { color: '#ffca28', glow: '#ff6f00' },
       { color: '#ff5252', glow: '#c62828' },
@@ -699,6 +700,8 @@ function startBanmenEffect(themeKey) {
 // 次のloadAndApplyBanmenEventsを呼ぶ前に使う）
 function clearBanmenEffects(bannerElId) {
   document.querySelectorAll('.banmen-effect-layer').forEach(el => el.remove());
+  // 演出に合わせて暗くしていた背景も、元の色に戻す
+  document.body.style.backgroundColor = '';
   if (bannerElId) {
     const banner = document.getElementById(bannerElId);
     if (banner) { banner.textContent = ''; banner.style.display = 'none'; }
@@ -732,6 +735,11 @@ async function loadAndApplyBanmenEvents(bannerElId, refDate) {
 
     const themeKeys = [...new Set(active.map(r => r.theme_key).filter(t => t && t !== 'none'))];
     themeKeys.forEach(t => startBanmenEffect(t));
+
+    // 花火など、暗い背景のほうが映える演出が1つでもあれば、盤面の背景をその色に変える。
+    // 何もなければ元の色（白っぽい色）のまま
+    const bgTheme = themeKeys.map(t => BANMEN_THEME_PRESETS[t]).find(p => p && p.bgColor);
+    document.body.style.backgroundColor = bgTheme ? bgTheme.bgColor : '';
   } catch (e) {
     console.error('盤面の演出の読み込みに失敗しました', e);
   }
