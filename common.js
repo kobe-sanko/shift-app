@@ -405,8 +405,9 @@ const BANMEN_THEME_PRESETS = {
   // colorSetで色を金・赤・青・緑・ピンク・紫からランダムに選び、sizeRangeで大小さまざまな大きさにしている
   // flashColor：点滅の瞬間、白い閃光からだんだん色が付いていくように見せる効果（花火の点滅だけに使用）
   // durationMultiplier：動きの速さをゆっくりにする（1より大きいほどゆっくり）
+  // respawnColor：1回光るたびに場所・色・大きさを引き直し、毎回違う場所に違う色の花火が上がるようにする
   hanabi:      { label: '🎆 花火（8月）- 点滅',       name: '花火（点滅）',       emoji: [], shape: 'hanabi_burst', motion: 'blink',
-    sizeRange: [0.9, 3.2], flashColor: true, durationMultiplier: 1.8,
+    sizeRange: [0.9, 3.2], flashColor: true, durationMultiplier: 1.8, respawnColor: true,
     colorSet: [
       { color: '#ffca28', glow: '#ff6f00' },
       { color: '#ff5252', glow: '#c62828' },
@@ -416,7 +417,7 @@ const BANMEN_THEME_PRESETS = {
       { color: '#b388ff', glow: '#512da8' },
     ] },
   hanabi_fall: { label: '🎆 花火（8月）- 降ってくる', name: '花火（降ってくる）', emoji: [], shape: 'hanabi_burst', motion: 'fall',
-    sizeRange: [0.9, 3.2], durationMultiplier: 1.8,
+    sizeRange: [0.9, 3.2], durationMultiplier: 1.8, respawnColor: true,
     colorSet: [
       { color: '#ffca28', glow: '#ff6f00' },
       { color: '#ff5252', glow: '#c62828' },
@@ -426,7 +427,7 @@ const BANMEN_THEME_PRESETS = {
       { color: '#b388ff', glow: '#512da8' },
     ] },
   hanabi_pop:  { label: '🎆 花火（8月）- ポンと出る', name: '花火（ポン）',       emoji: [], shape: 'hanabi_burst', motion: 'pop',
-    sizeRange: [0.9, 3.2], durationMultiplier: 1.8,
+    sizeRange: [0.9, 3.2], durationMultiplier: 1.8, respawnColor: true,
     colorSet: [
       { color: '#ffca28', glow: '#ff6f00' },
       { color: '#ff5252', glow: '#c62828' },
@@ -661,6 +662,34 @@ function startBanmenEffect(themeKey) {
     // 🌸などの絵文字そのものは、色付きの絵なのでcolor（文字色）では薄くできない。
     // filterを指定して、見た目を明るく・淡くしている（SVGの絵では使わない）
     if (preset.filter) span.style.filter = preset.filter;
+    // respawnColor：花火のように、同じものがずっと同じ場所・同じ色で光り続けると不自然なので、
+    // 1回光るたびに場所・色・大きさを引き直し、毎回違う場所に違う色の花火が上がるようにする
+    if (preset.respawnColor) {
+      const primaryAnimName = 'banmen-fx-' + preset.motion;
+      span.addEventListener('animationiteration', (e) => {
+        if (e.animationName !== primaryAnimName) return;
+        span.style.left = (Math.random() * 100) + 'vw';
+        if (preset.motion === 'drift' || preset.motion === 'pop' || preset.motion === 'blink') {
+          span.style.top = (Math.random() * 90) + 'vh';
+        }
+        const newSize = sizeMin + Math.random() * (sizeMax - sizeMin);
+        if (hasShape) {
+          span.style.width = newSize + 'rem';
+          span.style.height = newSize + 'rem';
+        } else {
+          span.style.fontSize = newSize + 'rem';
+        }
+        if (preset.colorSet && preset.colorSet.length > 0) {
+          const pick = preset.colorSet[Math.floor(Math.random() * preset.colorSet.length)];
+          span.style.color = pick.color;
+          if (preset.flashColor) {
+            span.style.setProperty('--glow', pick.glow || 'transparent');
+          } else if (hasShape && pick.glow) {
+            span.style.filter = `drop-shadow(0 0 1px ${pick.glow}) drop-shadow(0 0 2.5px ${pick.glow})`;
+          }
+        }
+      });
+    }
     layer.appendChild(span);
   }
   document.body.appendChild(layer);
