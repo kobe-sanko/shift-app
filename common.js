@@ -572,8 +572,11 @@ function injectBanmenEffectStyles() {
     /* launchTrail：花火が開く前に、下から白い点（打ち上げの光）が上に上がっていく演出。
        外側のspan（motion-launch-container）は場所決めの箱で、その中に
        「上がっていく点（.fx-trail）」と「実際の花火の絵（.fx-burst）」の2つを重ねて入れている。
-       .fx-burstに今までのbanmen-fx-blink／banmen-fx-pop（点滅・ポンと出る動き）をそのまま使い、
-       .fx-trailは同じ時間の中で、花火が開く少し前（50%の手前）までに上に上がりきって消えるようにしている */
+       点が上がりきる（26%）→すぐ消える（30%）→ほぼ同時に花火が開く（32%でピーク）、という
+       順番になるよう、.fx-burstは今までのbanmen-fx-blink／banmen-fx-popを使い回さず、
+       このタイミング専用のbanmen-fx-launch-burstを新しく用意して、点が消えた直後に
+       パッと光るように合わせている（元のblink/popは開くタイミングが真ん中＝50%だったため、
+       点が消える瞬間とずれて見えていた） */
     .banmen-effect-layer span.motion-launch-container { position: absolute; }
     .banmen-effect-layer span.motion-launch-container .fx-trail {
       position: absolute; left: 50%; bottom: 0; width: 0.3rem; height: 0.3rem;
@@ -585,23 +588,43 @@ function injectBanmenEffectStyles() {
     .banmen-effect-layer span.motion-launch-container .fx-burst {
       position: absolute; inset: 0; width: 100%; height: 100%; display: block;
       animation-iteration-count: infinite;
+      animation-name: banmen-fx-launch-burst; animation-timing-function: ease-out;
     }
-    .banmen-effect-layer span.motion-launch-container .fx-burst.motion-blink {
-      animation-name: banmen-fx-blink; animation-timing-function: ease-in-out;
-    }
-    .banmen-effect-layer span.motion-launch-container .fx-burst.motion-pop {
-      animation-name: banmen-fx-pop; animation-timing-function: ease-in-out;
-    }
-    .banmen-effect-layer span.motion-launch-container .fx-burst.motion-blink.flash-color {
-      animation-name: banmen-fx-blink, banmen-fx-flashcolor;
-      animation-timing-function: ease-in-out, ease-in-out;
+    .banmen-effect-layer span.motion-launch-container .fx-burst.flash-color {
+      animation-name: banmen-fx-launch-burst, banmen-fx-launch-flashcolor;
+      animation-timing-function: ease-out, ease-in-out;
     }
     @keyframes banmen-fx-trail-rise {
       0%   { opacity: 0; transform: translateY(var(--rise, 60vh)); }
-      4%   { opacity: 1; }
-      42%  { opacity: 1; transform: translateY(0); }
-      50%  { opacity: 0; transform: translateY(0); }
+      3%   { opacity: 1; }
+      26%  { opacity: 1; transform: translateY(0); }
+      30%  { opacity: 0; transform: translateY(0); }
       100% { opacity: 0; transform: translateY(0); }
+    }
+    /* 点が消える（30%）直後の32%で花火が一気に開き、その後ゆっくり消えて、
+       次に点が上がってくる（次サイクルの0%）まではずっと消えたまま（75%〜100%） */
+    @keyframes banmen-fx-launch-burst {
+      0%, 28%   { opacity: 0; transform: scale(0.3); }
+      32%       { opacity: 1; transform: scale(1.15); }
+      42%       { opacity: 0.9; transform: scale(1); }
+      60%       { opacity: 0.25; transform: scale(0.9); }
+      75%, 100% { opacity: 0; transform: scale(0.3); }
+    }
+    /* 花火（点滅）だけで使う、白い閃光から色が付いていく効果。
+       開くタイミング（28%〜35%あたり）に合わせて、白い閃光→色、の順になるようにしている */
+    @keyframes banmen-fx-launch-flashcolor {
+      0%, 28% {
+        filter: brightness(2.6) saturate(0.15)
+          drop-shadow(0 0 2px var(--glow, transparent)) drop-shadow(0 0 5px var(--glow, transparent));
+      }
+      35% {
+        filter: brightness(1) saturate(1)
+          drop-shadow(0 0 1px var(--glow, transparent)) drop-shadow(0 0 2.5px var(--glow, transparent));
+      }
+      75%, 100% {
+        filter: brightness(2.6) saturate(0.15)
+          drop-shadow(0 0 2px var(--glow, transparent)) drop-shadow(0 0 5px var(--glow, transparent));
+      }
     }
     /* 確定ボタンを押したときに一度だけ舞う紙吹雪（盤面のみで使用） */
     .confetti-burst-layer { position: fixed; inset: 0; pointer-events: none; z-index: 600; overflow: hidden; }
@@ -659,7 +682,7 @@ function startBanmenEffect(themeKey) {
     let burstEl = null, trailEl = null;
     if (useLaunch) {
       // 箱（span）の中に、上がっていく白い点（.fx-trail）と、実際の花火の絵（.fx-burst）を入れる
-      span.innerHTML = `<span class="fx-trail"></span><span class="fx-burst motion-${preset.motion}${preset.flashColor ? ' flash-color' : ''}">${BANMEN_SHAPE_SVGS[preset.shape]}</span>`;
+      span.innerHTML = `<span class="fx-trail"></span><span class="fx-burst${preset.flashColor ? ' flash-color' : ''}">${BANMEN_SHAPE_SVGS[preset.shape]}</span>`;
       span.style.display = 'block';
       span.style.width = size + 'rem';
       span.style.height = size + 'rem';
@@ -723,7 +746,7 @@ function startBanmenEffect(themeKey) {
     // respawnColor：花火のように、同じものがずっと同じ場所・同じ色で光り続けると不自然なので、
     // 1回光るたびに場所・色・大きさを引き直し、毎回違う場所に違う色の花火が上がるようにする
     if (preset.respawnColor) {
-      const primaryAnimName = 'banmen-fx-' + preset.motion;
+      const primaryAnimName = useLaunch ? 'banmen-fx-launch-burst' : ('banmen-fx-' + preset.motion);
       const listenEl = useLaunch ? burstEl : span;
       listenEl.addEventListener('animationiteration', (e) => {
         if (e.animationName !== primaryAnimName) return;
