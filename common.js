@@ -403,8 +403,10 @@ const BANMEN_THEME_PRESETS = {
 
   // 花火：絵文字ではなく、自分で描いた花火の絵（SVG、光が放射状に広がる形）を使っている。
   // colorSetで色を金・赤・青・緑・ピンク・紫からランダムに選び、sizeRangeで大小さまざまな大きさにしている
+  // flashColor：点滅の瞬間、白い閃光からだんだん色が付いていくように見せる効果（花火の点滅だけに使用）
+  // durationMultiplier：動きの速さをゆっくりにする（1より大きいほどゆっくり）
   hanabi:      { label: '🎆 花火（8月）- 点滅',       name: '花火（点滅）',       emoji: [], shape: 'hanabi_burst', motion: 'blink',
-    sizeRange: [0.9, 3.2],
+    sizeRange: [0.9, 3.2], flashColor: true, durationMultiplier: 1.8,
     colorSet: [
       { color: '#ffca28', glow: '#ff6f00' },
       { color: '#ff5252', glow: '#c62828' },
@@ -414,7 +416,7 @@ const BANMEN_THEME_PRESETS = {
       { color: '#b388ff', glow: '#512da8' },
     ] },
   hanabi_fall: { label: '🎆 花火（8月）- 降ってくる', name: '花火（降ってくる）', emoji: [], shape: 'hanabi_burst', motion: 'fall',
-    sizeRange: [0.9, 3.2],
+    sizeRange: [0.9, 3.2], durationMultiplier: 1.8,
     colorSet: [
       { color: '#ffca28', glow: '#ff6f00' },
       { color: '#ff5252', glow: '#c62828' },
@@ -424,7 +426,7 @@ const BANMEN_THEME_PRESETS = {
       { color: '#b388ff', glow: '#512da8' },
     ] },
   hanabi_pop:  { label: '🎆 花火（8月）- ポンと出る', name: '花火（ポン）',       emoji: [], shape: 'hanabi_burst', motion: 'pop',
-    sizeRange: [0.9, 3.2],
+    sizeRange: [0.9, 3.2], durationMultiplier: 1.8,
     colorSet: [
       { color: '#ffca28', glow: '#ff6f00' },
       { color: '#ff5252', glow: '#c62828' },
@@ -547,6 +549,22 @@ function injectBanmenEffectStyles() {
     @keyframes banmen-fx-drift { 0% { transform: translate(-10vw, 0); opacity: 0.9; } 100% { transform: translate(110vw, var(--bob,12px)); opacity: 0.85; } }
     @keyframes banmen-fx-pop   { 0%, 100% { transform: scale(0); opacity: 0; } 50% { transform: scale(1); opacity: 1; } }
     @keyframes banmen-fx-blink { 0%, 100% { opacity: 0.15; transform: scale(0.85); } 50% { opacity: 1; transform: scale(1.1); } }
+    /* flash-color：花火のように、白い閃光から色が付いていくように見せる動き。
+       banmen-fx-blink（明るさ・大きさ）と同時に、filter（明るさ・彩度・光彩）も一緒に動かしている */
+    .banmen-effect-layer span.motion-blink.flash-color {
+      animation-name: banmen-fx-blink, banmen-fx-flashcolor;
+      animation-timing-function: ease-in-out, ease-in-out;
+    }
+    @keyframes banmen-fx-flashcolor {
+      0%, 100% {
+        filter: brightness(2.6) saturate(0.15)
+          drop-shadow(0 0 2px var(--glow, transparent)) drop-shadow(0 0 5px var(--glow, transparent));
+      }
+      50% {
+        filter: brightness(1) saturate(1)
+          drop-shadow(0 0 1px var(--glow, transparent)) drop-shadow(0 0 2.5px var(--glow, transparent));
+      }
+    }
     /* 確定ボタンを押したときに一度だけ舞う紙吹雪（盤面のみで使用） */
     .confetti-burst-layer { position: fixed; inset: 0; pointer-events: none; z-index: 600; overflow: hidden; }
     .confetti-burst-layer span { position: absolute; top: -5vh; opacity: 0.95; animation-name: confetti-burst-fall; animation-timing-function: ease-in; animation-fill-mode: forwards; }
@@ -575,12 +593,17 @@ function startBanmenEffect(themeKey) {
   else { count = 18; duration = () => 7 + Math.random() * 6; } // fall / float
   // countMultiplierを指定しているテーマは、量を増減させる（例：桜は1.5倍）
   if (preset.countMultiplier) count = Math.round(count * preset.countMultiplier);
+  // durationMultiplierを指定しているテーマは、動きの速さを変える（例：花火はゆっくり目にする）
+  if (preset.durationMultiplier) {
+    const baseDuration = duration;
+    duration = () => baseDuration() * preset.durationMultiplier;
+  }
 
   const hasShape = !!(preset.shape && BANMEN_SHAPE_SVGS[preset.shape]);
 
   for (let i = 0; i < count; i++) {
     const span = document.createElement('span');
-    span.className = 'motion-' + preset.motion;
+    span.className = 'motion-' + preset.motion + (preset.flashColor ? ' flash-color' : '');
     const dur = duration();
     const delay = Math.random() * dur; // マイナスの遅延で、最初から途中まで動いている状態にする
     // sizeRangeを指定しているテーマは、大きさの範囲を変える（例：花火はもっと大きいものも混ぜる）
@@ -617,7 +640,11 @@ function startBanmenEffect(themeKey) {
       particleGlow = pick.glow;
     }
     if (particleColor) span.style.color = particleColor;
-    if (particleGlow) {
+    if (preset.flashColor) {
+      // 白い閃光から色が付いていく動き（CSSのbanmen-fx-flashcolorアニメーション）を使うテーマは、
+      // 光彩の色をCSS変数で渡すだけにして、filterそのものはアニメーション側に任せる
+      span.style.setProperty('--glow', particleGlow || 'transparent');
+    } else if (particleGlow) {
       if (hasShape) {
         // SVGの絵は文字ではないのでtext-shadowは効かない。filter（drop-shadow）で
         // 周りに光彩を付け、薄い色の背景（実際の盤面など）でも見えやすくする
