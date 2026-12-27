@@ -440,17 +440,22 @@ function injectBanmenEffectStyles() {
     .banmen-effect-layer span.motion-drift { animation-name: banmen-fx-drift; }
     .banmen-effect-layer span.motion-pop   { animation-name: banmen-fx-pop; animation-timing-function: ease-in-out; }
     .banmen-effect-layer span.motion-blink { animation-name: banmen-fx-blink; animation-timing-function: ease-in-out; }
-    /* flutter：桜の花びらのように、左右にひらひら揺れながら落ちる動き */
-    .banmen-effect-layer span.motion-flutter { top: -10vh; animation-name: banmen-fx-flutter; animation-timing-function: ease-in-out; }
+    /* flutter：桜の花びらのように、左右にひらひら揺れながら落ちる動き。
+       左右の折り返し地点でも速度が落ちて止まって見えないよう、
+       動きの刻み（keyframe）を細かくし、timing-functionはlinearのままにしている */
+    .banmen-effect-layer span.motion-flutter { top: -10vh; animation-name: banmen-fx-flutter; }
     @keyframes banmen-fx-fall  { 0% { transform: translate(0,0) rotate(0deg); opacity: 0.9; } 100% { transform: translate(var(--drift,30px), 115vh) rotate(360deg); opacity: 0.85; } }
     @keyframes banmen-fx-float { 0% { transform: translate(0,0) rotate(0deg); opacity: 0.9; } 100% { transform: translate(var(--drift,30px), -115vh) rotate(-360deg); opacity: 0.85; } }
     @keyframes banmen-fx-flutter {
-      0%   { transform: translate(0, 0) rotate(-15deg); opacity: 0.9; }
-      20%  { transform: translate(var(--sway, 30px), 20vh) rotate(60deg); }
-      40%  { transform: translate(calc(var(--sway, 30px) * -1), 42vh) rotate(-45deg); }
-      60%  { transform: translate(var(--sway, 30px), 65vh) rotate(70deg); }
-      80%  { transform: translate(calc(var(--sway, 30px) * -1), 90vh) rotate(-30deg); }
-      100% { transform: translate(var(--drift, 15px), 115vh) rotate(90deg); opacity: 0.85; }
+      0%    { transform: translate(0, 0) rotate(-15deg); opacity: 0.9; }
+      12.5% { transform: translate(calc(var(--sway, 30px) * 0.71), 14vh) rotate(6deg); }
+      25%   { transform: translate(var(--sway, 30px), 29vh) rotate(27deg); }
+      37.5% { transform: translate(calc(var(--sway, 30px) * 0.71), 43vh) rotate(48deg); }
+      50%   { transform: translate(0, 58vh) rotate(69deg); opacity: 0.88; }
+      62.5% { transform: translate(calc(var(--sway, 30px) * -0.71), 72vh) rotate(90deg); }
+      75%   { transform: translate(calc(var(--sway, 30px) * -1), 86vh) rotate(111deg); }
+      87.5% { transform: translate(calc(var(--sway, 30px) * -0.71), 101vh) rotate(132deg); }
+      100%  { transform: translate(var(--drift, 15px), 115vh) rotate(150deg); opacity: 0.85; }
     }
     @keyframes banmen-fx-drift { 0% { transform: translate(-10vw, 0); opacity: 0.9; } 100% { transform: translate(110vw, var(--bob,12px)); opacity: 0.85; } }
     @keyframes banmen-fx-pop   { 0%, 100% { transform: scale(0); opacity: 0; } 50% { transform: scale(1); opacity: 1; } }
