@@ -463,6 +463,20 @@ const BANMEN_THEME_PRESETS = {
   christmas:       { label: '🎄 クリスマス（12月）- 降ってくる', name: 'クリスマス（降ってくる）', emoji: ['❄','🎄','🎅'], motion: 'fall' },
   christmas_pop:   { label: '🎄 クリスマス（12月）- ポンと出る', name: 'クリスマス（ポン）',       emoji: ['❄','🎄','🎅'], motion: 'pop' },
   christmas_blink: { label: '🎄 クリスマス（12月）- 点滅',       name: 'クリスマス（点滅）',       emoji: ['❄','🎄','🎅'], motion: 'blink' },
+  // クリスマス（SVGの絵）：絵文字ではなく、自分で描いた星・サンタクロース・トナカイの絵（SVG）を使っている。
+  // shapeSetで、絵と色の組み合わせを1枚ずつランダムに選ぶ（紅梅・白梅の半々と同じ仕組みを、絵の種類にも広げたもの）
+  christmas_svg_pop:   { label: '🎄 クリスマス（12月）- 星・サンタ・トナカイ（ポン）', name: 'クリスマス（星サンタ・ポン）', emoji: [], motion: 'pop',
+    shapeSet: [
+      { shape: 'xmas_star',     color: '#ffd54f', glow: '#ff9800' },
+      { shape: 'xmas_santa',    glow: '#c62828' },
+      { shape: 'xmas_reindeer', glow: '#5d4037' },
+    ] },
+  christmas_svg_blink: { label: '🎄 クリスマス（12月）- 星・サンタ・トナカイ（点滅）', name: 'クリスマス（星サンタ・点滅）', emoji: [], motion: 'blink',
+    shapeSet: [
+      { shape: 'xmas_star',     color: '#ffd54f', glow: '#ff9800' },
+      { shape: 'xmas_santa',    glow: '#c62828' },
+      { shape: 'xmas_reindeer', glow: '#5d4037' },
+    ] },
   osoji:           { label: '🧹 年末の大掃除（12月）',           name: '年末の大掃除',             emoji: ['🧹'], motion: 'pop' },
   toshikoshi:      { label: '🍜 年越しそば（12月）',             name: '年越しそば',               emoji: ['🍜'], motion: 'pop' },
 };
@@ -511,6 +525,32 @@ const BANMEN_SHAPE_SVGS = {
     <g transform="rotate(288 12 12)"><line x1="12" y1="9" x2="12" y2="1.8"/><circle cx="12" cy="1.8" r="0.55"/></g>
     <g transform="rotate(324 12 12)"><line x1="12" y1="9" x2="12" y2="1.8"/><circle cx="12" cy="1.8" r="0.55"/></g>
     <circle cx="12" cy="12" r="0.9" fill="#ffffff" opacity="0.95"/>
+  </svg>`,
+  // クリスマス用の星：5つの角を持つ星形。色はcurrentColorなので、shapeSetで指定した色（金色）になる
+  xmas_star: `<svg viewBox="0 0 24 24" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" fill="currentColor">
+    <path d="M12 2 L14.59 8.36 L21.51 8.82 L16.06 13.64 L17.77 20.41 L12 16.69 L6.23 20.41 L7.94 13.64 L2.49 8.82 L9.41 8.36 Z"/>
+  </svg>`,
+  // サンタクロースの顔：赤い帽子・白いふち・肌色の顔・白いひげ、という決まった色の組み合わせなので、
+  // currentColorではなく、それぞれの色を直接指定している
+  xmas_santa: `<svg viewBox="0 0 24 24" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="12" cy="13" r="5" fill="#ffd9b3"/>
+    <path d="M7 14 Q12 22 17 14 Q17 19 12 20 Q7 19 7 14 Z" fill="#ffffff"/>
+    <path d="M6.5 10 Q12 1 17.5 10 Q12 7 6.5 10 Z" fill="#e53935"/>
+    <circle cx="12" cy="4" r="1.6" fill="#ffffff"/>
+    <rect x="6" y="9" width="12" height="2.4" rx="1.2" fill="#ffffff"/>
+    <circle cx="12" cy="13.5" r="1" fill="#ef5350"/>
+  </svg>`,
+  // トナカイの顔：茶色の顔・角・耳と、赤い鼻（ルドルフ）という決まった色の組み合わせなので、
+  // これもcurrentColorではなく、それぞれの色を直接指定している
+  xmas_reindeer: `<svg viewBox="0 0 24 24" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="7.5" cy="11" rx="1.3" ry="1.8" fill="#8d5a3b" transform="rotate(-25 7.5 11)"/>
+    <ellipse cx="16.5" cy="11" rx="1.3" ry="1.8" fill="#8d5a3b" transform="rotate(25 16.5 11)"/>
+    <path d="M7 10 Q5 6 3 7 Q5 8 5.5 10" fill="none" stroke="#6d4425" stroke-width="1.3" stroke-linecap="round"/>
+    <path d="M17 10 Q19 6 21 7 Q19 8 18.5 10" fill="none" stroke="#6d4425" stroke-width="1.3" stroke-linecap="round"/>
+    <ellipse cx="12" cy="14" rx="5" ry="4.5" fill="#8d5a3b"/>
+    <circle cx="9.5" cy="12.5" r="0.8" fill="#2b1a10"/>
+    <circle cx="14.5" cy="12.5" r="0.8" fill="#2b1a10"/>
+    <circle cx="12" cy="17" r="1.8" fill="#e53935"/>
   </svg>`,
 };
 
@@ -638,7 +678,7 @@ function injectBanmenEffectStyles() {
 // 画面にお楽しみ演出（雪・桜吹雪・豆まき・花火・ひな祭り・鯉のぼりなど）を1テーマ分追加する
 function startBanmenEffect(themeKey) {
   const preset = BANMEN_THEME_PRESETS[themeKey];
-  if (!preset || !((preset.emoji && preset.emoji.length > 0) || preset.shape)) return;
+  if (!preset || !((preset.emoji && preset.emoji.length > 0) || preset.shape || (preset.shapeSet && preset.shapeSet.length > 0))) return;
   injectBanmenEffectStyles();
   const layer = document.createElement('div');
   layer.className = 'banmen-effect-layer';
@@ -661,7 +701,10 @@ function startBanmenEffect(themeKey) {
     duration = () => baseDuration() * preset.durationMultiplier;
   }
 
-  const hasShape = !!(preset.shape && BANMEN_SHAPE_SVGS[preset.shape]);
+  // shapeSet：星・サンタクロース・トナカイのように、絵の種類そのものを1枚ずつランダムに
+  // 選びたいテーマで使う（colorSetが「色」を選ぶのに対し、shapeSetは「絵と色の組み合わせ」を選ぶ）
+  const hasShapeSet = !!(preset.shapeSet && preset.shapeSet.length > 0);
+  const hasShape = hasShapeSet || !!(preset.shape && BANMEN_SHAPE_SVGS[preset.shape]);
   // launchTrail：花火が開く前に、下から白い点が上がっていく演出を使うテーマかどうか
   const useLaunch = hasShape && !!preset.launchTrail;
 
@@ -680,10 +723,19 @@ function startBanmenEffect(themeKey) {
       topVh = Math.random() * 90;
       span.style.top = topVh + 'vh';
     }
+    // shapeSetがあるテーマは、絵と色の組み合わせを1枚ずつランダムに選ぶ
+    let shapeKey = preset.shape;
+    let shapeSetColor = null, shapeSetGlow = null;
+    if (hasShapeSet) {
+      const shapePick = preset.shapeSet[Math.floor(Math.random() * preset.shapeSet.length)];
+      shapeKey = shapePick.shape;
+      shapeSetColor = shapePick.color || null;
+      shapeSetGlow = shapePick.glow || null;
+    }
     let burstEl = null, trailEl = null;
     if (useLaunch) {
       // 箱（span）の中に、上がっていく白い点（.fx-trail）と、実際の花火の絵（.fx-burst）を入れる
-      span.innerHTML = `<span class="fx-trail"></span><span class="fx-burst${preset.flashColor ? ' flash-color' : ''}">${BANMEN_SHAPE_SVGS[preset.shape]}</span>`;
+      span.innerHTML = `<span class="fx-trail"></span><span class="fx-burst${preset.flashColor ? ' flash-color' : ''}">${BANMEN_SHAPE_SVGS[shapeKey]}</span>`;
       span.style.display = 'block';
       span.style.width = size + 'rem';
       span.style.height = size + 'rem';
@@ -692,7 +744,7 @@ function startBanmenEffect(themeKey) {
       trailEl.style.setProperty('--rise', (100 - (topVh || 0) + 8) + 'vh');
     } else if (hasShape) {
       // 自分で描いた絵（SVG）を使うテーマ：絵文字の文字ではなく、絵そのものを埋め込む
-      span.innerHTML = BANMEN_SHAPE_SVGS[preset.shape];
+      span.innerHTML = BANMEN_SHAPE_SVGS[shapeKey];
       span.style.display = 'inline-block';
       span.style.width = size + 'rem';
       span.style.height = size + 'rem';
@@ -721,6 +773,11 @@ function startBanmenEffect(themeKey) {
       const pick = preset.colorSet[Math.floor(Math.random() * preset.colorSet.length)];
       particleColor = pick.color;
       particleGlow = pick.glow;
+    }
+    // shapeSetのテーマは、絵ごとに決まった色（例：星は金色、サンタ・トナカイはそれぞれの光彩の色）を使う
+    if (hasShapeSet) {
+      particleColor = shapeSetColor;
+      particleGlow = shapeSetGlow;
     }
     if (particleColor) span.style.color = particleColor;
     if (preset.flashColor) {
