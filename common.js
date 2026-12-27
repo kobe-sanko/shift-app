@@ -365,7 +365,8 @@ const BANMEN_THEME_PRESETS = {
   sotsugyo:          { label: '🎓 卒業シーズン（3月）',         name: '卒業シーズン',         emoji: ['🎓'], motion: 'pop' },
   nanohana:          { label: '🌼 菜の花（3月）',               name: '菜の花',               emoji: ['🌼'], motion: 'pop' },
 
-  sakura:       { label: '🌸 桜（4月）- 降ってくる', name: '桜（降ってくる）', emoji: ['🌸'], motion: 'fall' },
+  // 桜の絵文字を、もう少し薄いピンクに見せるためfilterを指定している
+  sakura:       { label: '🌸 桜（4月）', name: '桜', emoji: ['🌸'], motion: 'fall', filter: 'brightness(1.25) saturate(0.55) opacity(0.85)' },
   sakura_pop:   { label: '🌸 桜（4月）- ポンと出る', name: '桜（ポン）',       emoji: ['🌸'], motion: 'pop' },
   sakura_blink: { label: '🌸 桜（4月）- 点滅',       name: '桜（点滅）',       emoji: ['🌸'], motion: 'blink' },
   nyugakushiki: { label: '🎒 入学式（4月）',         name: '入学式',           emoji: ['🎒'], motion: 'pop' },
@@ -496,6 +497,9 @@ function startBanmenEffect(themeKey) {
         `1px -1px 1px ${preset.glow}, -1px 1px 1px ${preset.glow}, ` +
         `0 0 6px ${preset.glow}, 0 0 10px ${preset.glow}`;
     }
+    // 🌸などの絵文字そのものは、色付きの絵なのでcolor（文字色）では薄くできない。
+    // filterを指定して、見た目を明るく・淡くしている
+    if (preset.filter) span.style.filter = preset.filter;
     layer.appendChild(span);
   }
   document.body.appendChild(layer);
