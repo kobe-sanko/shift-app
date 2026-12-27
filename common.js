@@ -366,7 +366,7 @@ const BANMEN_THEME_PRESETS = {
   nanohana:          { label: '🌼 菜の花（3月）',               name: '菜の花',               emoji: ['🌼'], motion: 'pop' },
 
   // 桜の絵文字を、もう少し薄いピンクに見せるためfilterを指定している
-  sakura:       { label: '🌸 桜（4月）', name: '桜', emoji: ['🌸'], motion: 'fall', filter: 'brightness(1.25) saturate(0.55) opacity(0.85)' },
+  sakura:       { label: '🌸 桜（4月）', name: '桜', emoji: ['🌸'], motion: 'flutter', filter: 'brightness(1.25) saturate(0.55) opacity(0.85)' },
   sakura_pop:   { label: '🌸 桜（4月）- ポンと出る', name: '桜（ポン）',       emoji: ['🌸'], motion: 'pop' },
   sakura_blink: { label: '🌸 桜（4月）- 点滅',       name: '桜（点滅）',       emoji: ['🌸'], motion: 'blink' },
   nyugakushiki: { label: '🎒 入学式（4月）',         name: '入学式',           emoji: ['🎒'], motion: 'pop' },
@@ -440,8 +440,18 @@ function injectBanmenEffectStyles() {
     .banmen-effect-layer span.motion-drift { animation-name: banmen-fx-drift; }
     .banmen-effect-layer span.motion-pop   { animation-name: banmen-fx-pop; animation-timing-function: ease-in-out; }
     .banmen-effect-layer span.motion-blink { animation-name: banmen-fx-blink; animation-timing-function: ease-in-out; }
+    /* flutter：桜の花びらのように、左右にひらひら揺れながら落ちる動き */
+    .banmen-effect-layer span.motion-flutter { top: -10vh; animation-name: banmen-fx-flutter; animation-timing-function: ease-in-out; }
     @keyframes banmen-fx-fall  { 0% { transform: translate(0,0) rotate(0deg); opacity: 0.9; } 100% { transform: translate(var(--drift,30px), 115vh) rotate(360deg); opacity: 0.85; } }
     @keyframes banmen-fx-float { 0% { transform: translate(0,0) rotate(0deg); opacity: 0.9; } 100% { transform: translate(var(--drift,30px), -115vh) rotate(-360deg); opacity: 0.85; } }
+    @keyframes banmen-fx-flutter {
+      0%   { transform: translate(0, 0) rotate(-15deg); opacity: 0.9; }
+      20%  { transform: translate(var(--sway, 30px), 20vh) rotate(60deg); }
+      40%  { transform: translate(calc(var(--sway, 30px) * -1), 42vh) rotate(-45deg); }
+      60%  { transform: translate(var(--sway, 30px), 65vh) rotate(70deg); }
+      80%  { transform: translate(calc(var(--sway, 30px) * -1), 90vh) rotate(-30deg); }
+      100% { transform: translate(var(--drift, 15px), 115vh) rotate(90deg); opacity: 0.85; }
+    }
     @keyframes banmen-fx-drift { 0% { transform: translate(-10vw, 0); opacity: 0.9; } 100% { transform: translate(110vw, var(--bob,12px)); opacity: 0.85; } }
     @keyframes banmen-fx-pop   { 0%, 100% { transform: scale(0); opacity: 0; } 50% { transform: scale(1); opacity: 1; } }
     @keyframes banmen-fx-blink { 0%, 100% { opacity: 0.15; transform: scale(0.85); } 50% { opacity: 1; transform: scale(1.1); } }
@@ -469,6 +479,7 @@ function startBanmenEffect(themeKey) {
   if (preset.motion === 'pop') { count = 7; duration = () => 4 + Math.random() * 4; }
   else if (preset.motion === 'blink') { count = 12; duration = () => 1.4 + Math.random() * 1.8; }
   else if (preset.motion === 'drift') { count = 10; duration = () => 9 + Math.random() * 8; }
+  else if (preset.motion === 'flutter') { count = 16; duration = () => 8 + Math.random() * 6; }
   else { count = 18; duration = () => 7 + Math.random() * 6; } // fall / float
 
   for (let i = 0; i < count; i++) {
@@ -487,6 +498,8 @@ function startBanmenEffect(themeKey) {
     span.style.animationDelay = '-' + delay + 's';
     span.style.setProperty('--drift', (Math.random() * 80 - 40) + 'px');
     span.style.setProperty('--bob', (Math.random() * 24 - 12) + 'px');
+    // flutter（ひらひら）用：左右に揺れる幅をランダムにして、1枚ずつ違う揺れ方にする
+    span.style.setProperty('--sway', (20 + Math.random() * 30) + 'px');
     // 雪など、色をはっきり見せたいテーマは、文字の色と縁取り（outline）を指定する
     // ぼかしの光彩だけだと、薄い色の背景（実際の盤面など）では見えにくくなるため、
     // はっきりした色の縁取りを四方に付けて、どんな背景でも読めるようにする
