@@ -364,6 +364,8 @@ const BANMEN_THEME_PRESETS = {
   hinamatsuri_blink: { label: '🎎 ひな祭り（3月）- 点滅',       name: 'ひな祭り（点滅）',     emoji: ['🎎','🌸'], motion: 'blink' },
   sotsugyo:          { label: '🎓 卒業シーズン（3月）',         name: '卒業シーズン',         emoji: ['🎓'], motion: 'pop' },
   nanohana:          { label: '🌼 菜の花（3月）',               name: '菜の花',               emoji: ['🌼'], motion: 'pop' },
+  // 梅には専用の絵文字がないので桜と同じ🌸を使い、4月の桜と同じ「ひらひら・薄い色」設定にしている
+  ume:               { label: '🌸 梅（3月）', name: '梅', emoji: ['🌸'], motion: 'flutter', filter: 'brightness(1.25) saturate(0.55) opacity(0.85)' },
 
   // 桜の絵文字を、もう少し薄いピンクに見せるためfilterを指定している
   sakura:       { label: '🌸 桜（4月）', name: '桜', emoji: ['🌸'], motion: 'flutter', filter: 'brightness(1.25) saturate(0.55) opacity(0.85)' },
