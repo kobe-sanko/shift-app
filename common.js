@@ -597,31 +597,32 @@ function injectBanmenEffectStyles() {
     @keyframes banmen-fx-trail-rise {
       0%   { opacity: 0; transform: translateY(var(--rise, 60vh)); }
       3%   { opacity: 1; }
-      26%  { opacity: 1; transform: translateY(0); }
-      30%  { opacity: 0; transform: translateY(0); }
+      60%  { opacity: 1; transform: translateY(0); }
+      64%  { opacity: 0; transform: translateY(0); }
       100% { opacity: 0; transform: translateY(0); }
     }
-    /* 点が消える（30%）直後の32%で花火が一気に開き、その後ゆっくり消えて、
-       次に点が上がってくる（次サイクルの0%）まではずっと消えたまま（75%〜100%） */
+    /* 点が消える（64%）直後の66%で花火が一気に開き、その後ゆっくり消えて、
+       次に点が上がってくる（次サイクルの0%）まではずっと消えたまま（97%〜100%）。
+       点がゆっくり上がるよう、上がる時間（0%〜64%）を長めに取っている */
     @keyframes banmen-fx-launch-burst {
-      0%, 28%   { opacity: 0; transform: scale(0.3); }
-      32%       { opacity: 1; transform: scale(1.15); }
-      42%       { opacity: 0.9; transform: scale(1); }
-      60%       { opacity: 0.25; transform: scale(0.9); }
-      75%, 100% { opacity: 0; transform: scale(0.3); }
+      0%, 62%   { opacity: 0; transform: scale(0.3); }
+      66%       { opacity: 1; transform: scale(1.15); }
+      75%       { opacity: 0.9; transform: scale(1); }
+      88%       { opacity: 0.25; transform: scale(0.9); }
+      97%, 100% { opacity: 0; transform: scale(0.3); }
     }
     /* 花火（点滅）だけで使う、白い閃光から色が付いていく効果。
-       開くタイミング（28%〜35%あたり）に合わせて、白い閃光→色、の順になるようにしている */
+       開くタイミング（62%〜70%あたり）に合わせて、白い閃光→色、の順になるようにしている */
     @keyframes banmen-fx-launch-flashcolor {
-      0%, 28% {
+      0%, 62% {
         filter: brightness(2.6) saturate(0.15)
           drop-shadow(0 0 2px var(--glow, transparent)) drop-shadow(0 0 5px var(--glow, transparent));
       }
-      35% {
+      70% {
         filter: brightness(1) saturate(1)
           drop-shadow(0 0 1px var(--glow, transparent)) drop-shadow(0 0 2.5px var(--glow, transparent));
       }
-      75%, 100% {
+      97%, 100% {
         filter: brightness(2.6) saturate(0.15)
           drop-shadow(0 0 2px var(--glow, transparent)) drop-shadow(0 0 5px var(--glow, transparent));
       }
