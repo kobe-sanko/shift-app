@@ -249,7 +249,7 @@
       const preset = BANMEN_THEME_PRESETS[themeKey];
       const name = preset ? (preset.name || preset.label) : themeKey;
       labelEl.textContent = '👁 確認中：' + name;
-      const hasEmoji = preset && preset.emoji && preset.emoji.length > 0;
+      const hasEmoji = preset && ((preset.emoji && preset.emoji.length > 0) || preset.shape);
       noneEl.style.display = hasEmoji ? 'none' : '';
       overlay.style.display = 'flex';
       if (hasEmoji) {

@@ -350,8 +350,8 @@ function buildKyujitsuCodeMap(bushos) {
 const BANMEN_THEME_PRESETS = {
   none:  { label: 'なし（演出なし）', name: 'なし', emoji: [], motion: 'pop' },
 
-  // 雪の色を白くはっきり見せるため、color（文字の色）とglow（周りの光彩）を指定している
-  snow:        { label: '❄ 雪（1月）', name: '雪', emoji: ['❄','❅','❆'], motion: 'fall', color: '#ffffff', glow: '#2f6fb3' },
+  // 雪：絵文字ではなく、自分で描いた雪の結晶の絵（SVG）を使っている。色も自由に変えられる
+  snow:        { label: '❄ 雪（1月）', name: '雪', emoji: [], shape: 'snowflake', motion: 'fall', color: '#ffffff', glow: '#2f6fb3' },
 
   mamemaki:       { label: '👹 豆まき（2月）- ポンと出る',   name: '豆まき（ポン）',     emoji: ['🫘','👹'], motion: 'pop' },
   mamemaki_fall:  { label: '👹 豆まき（2月）- 降ってくる',   name: '豆まき（降ってくる）', emoji: ['🫘','👹'], motion: 'fall' },
@@ -364,16 +364,15 @@ const BANMEN_THEME_PRESETS = {
   hinamatsuri_blink: { label: '🎎 ひな祭り（3月）- 点滅',       name: 'ひな祭り（点滅）',     emoji: ['🎎','🌸'], motion: 'blink' },
   sotsugyo:          { label: '🎓 卒業シーズン（3月）',         name: '卒業シーズン',         emoji: ['🎓'], motion: 'pop' },
   nanohana:          { label: '🌼 菜の花（3月）',               name: '菜の花',               emoji: ['🌼'], motion: 'pop' },
-  // 梅には専用の絵文字がないので桜と同じ🌸を使い、4月の桜と同じ「ひらひら・薄い色」設定にしている
-  ume:               { label: '🌸 梅（3月）', name: '梅', emoji: ['🌸'], motion: 'flutter', filter: 'brightness(1.25) saturate(0.55) opacity(0.85)' },
-  // 紅梅・白梅は、絵文字（色固定の絵）ではなく、色を自由に指定できる記号「❀」を使っている
-  ume_kou:           { label: '❀ 紅梅（3月）', name: '紅梅', emoji: ['❀'], motion: 'flutter', color: '#c2185b', glow: '#6a0d36' },
-  ume_haku:          { label: '❀ 白梅（3月）', name: '白梅', emoji: ['❀'], motion: 'flutter', color: '#ffffff', glow: '#777777' },
+  // 梅：絵文字ではなく、自分で描いた梅の花の絵（SVG）を使っている。色も自由に変えられる
+  ume:               { label: '🌸 梅（3月）', name: '梅', emoji: [], shape: 'ume_petal', motion: 'flutter', color: '#f2a7c3', glow: '#8a3b57' },
+  ume_kou:           { label: '🌸 紅梅（3月）', name: '紅梅', emoji: [], shape: 'ume_petal', motion: 'flutter', color: '#c2185b', glow: '#6a0d36' },
+  ume_haku:          { label: '🌸 白梅（3月）', name: '白梅', emoji: [], shape: 'ume_petal', motion: 'flutter', color: '#ffffff', glow: '#777777' },
 
-  // 桜の絵文字を、もう少し薄いピンクに見せるためfilterを指定している
-  sakura:       { label: '🌸 桜（4月）', name: '桜', emoji: ['🌸'], motion: 'flutter', filter: 'brightness(1.25) saturate(0.55) opacity(0.85)' },
-  sakura_pop:   { label: '🌸 桜（4月）- ポンと出る', name: '桜（ポン）',       emoji: ['🌸'], motion: 'pop' },
-  sakura_blink: { label: '🌸 桜（4月）- 点滅',       name: '桜（点滅）',       emoji: ['🌸'], motion: 'blink' },
+  // 桜：絵文字ではなく、自分で描いた桜の花の絵（SVG）を使っている（花びらの先に、桜らしい切れ込みを付けている）
+  sakura:       { label: '🌸 桜（4月）', name: '桜', emoji: [], shape: 'sakura_petal', motion: 'flutter', color: '#f6b8d0', glow: '#9c5770' },
+  sakura_pop:   { label: '🌸 桜（4月）- ポンと出る', name: '桜（ポン）',       emoji: [], shape: 'sakura_petal', motion: 'pop', color: '#f6b8d0', glow: '#9c5770' },
+  sakura_blink: { label: '🌸 桜（4月）- 点滅',       name: '桜（点滅）',       emoji: [], shape: 'sakura_petal', motion: 'blink', color: '#f6b8d0', glow: '#9c5770' },
   nyugakushiki: { label: '🎒 入学式（4月）',         name: '入学式',           emoji: ['🎒'], motion: 'pop' },
   chou:         { label: '🦋 ちょうちょ（4月）',     name: 'ちょうちょ',       emoji: ['🦋'], motion: 'float' },
 
@@ -395,9 +394,10 @@ const BANMEN_THEME_PRESETS = {
   furin:         { label: '🎐 風鈴（7月）',             name: '風鈴',               emoji: ['🎐'], motion: 'drift' },
   yukata:        { label: '👘 浴衣（7月）',             name: '浴衣',               emoji: ['👘'], motion: 'pop' },
 
-  hanabi:      { label: '🎆 花火（8月）- 点滅',       name: '花火（点滅）',       emoji: ['🎆','✨'], motion: 'blink' },
-  hanabi_fall: { label: '🎆 花火（8月）- 降ってくる', name: '花火（降ってくる）', emoji: ['🎆','✨'], motion: 'fall' },
-  hanabi_pop:  { label: '🎆 花火（8月）- ポンと出る', name: '花火（ポン）',       emoji: ['🎆','✨'], motion: 'pop' },
+  // 花火：絵文字ではなく、自分で描いた花火の絵（SVG、光が放射状に広がる形）を使っている
+  hanabi:      { label: '🎆 花火（8月）- 点滅',       name: '花火（点滅）',       emoji: [], shape: 'hanabi_burst', motion: 'blink', color: '#ffca28', glow: '#ff6f00' },
+  hanabi_fall: { label: '🎆 花火（8月）- 降ってくる', name: '花火（降ってくる）', emoji: [], shape: 'hanabi_burst', motion: 'fall', color: '#ffca28', glow: '#ff6f00' },
+  hanabi_pop:  { label: '🎆 花火（8月）- ポンと出る', name: '花火（ポン）',       emoji: [], shape: 'hanabi_burst', motion: 'pop', color: '#ffca28', glow: '#ff6f00' },
   suikawari:   { label: '🍉 西瓜割り（8月）',         name: '西瓜割り',           emoji: ['🍉'], motion: 'pop' },
   kingyo:      { label: '🐠 金魚すくい（8月）',       name: '金魚すくい',         emoji: ['🐠'], motion: 'drift' },
 
@@ -424,6 +424,52 @@ const BANMEN_THEME_PRESETS = {
   christmas_blink: { label: '🎄 クリスマス（12月）- 点滅',       name: 'クリスマス（点滅）',       emoji: ['❄','🎄','🎅'], motion: 'blink' },
   osoji:           { label: '🧹 年末の大掃除（12月）',           name: '年末の大掃除',             emoji: ['🧹'], motion: 'pop' },
   toshikoshi:      { label: '🍜 年越しそば（12月）',             name: '年越しそば',               emoji: ['🍜'], motion: 'pop' },
+};
+
+// 絵文字の代わりに自分で描いた絵（SVG＝線や円で描く絵）。色は currentColor にしているので、
+// 上のBANMEN_THEME_PRESETSで指定したcolorがそのまま絵の色になる（絵文字と違って自由に色を変えられる）
+const BANMEN_SHAPE_SVGS = {
+  // 雪の結晶：6本の線を中心から放射状に伸ばし、それぞれに小さな枝を付けている
+  snowflake: `<svg viewBox="0 0 24 24" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+    <g transform="rotate(0 12 12)"><line x1="12" y1="12" x2="21" y2="12"/><line x1="17" y1="12" x2="18.6" y2="10.4"/><line x1="17" y1="12" x2="18.6" y2="13.6"/></g>
+    <g transform="rotate(60 12 12)"><line x1="12" y1="12" x2="21" y2="12"/><line x1="17" y1="12" x2="18.6" y2="10.4"/><line x1="17" y1="12" x2="18.6" y2="13.6"/></g>
+    <g transform="rotate(120 12 12)"><line x1="12" y1="12" x2="21" y2="12"/><line x1="17" y1="12" x2="18.6" y2="10.4"/><line x1="17" y1="12" x2="18.6" y2="13.6"/></g>
+    <g transform="rotate(180 12 12)"><line x1="12" y1="12" x2="21" y2="12"/><line x1="17" y1="12" x2="18.6" y2="10.4"/><line x1="17" y1="12" x2="18.6" y2="13.6"/></g>
+    <g transform="rotate(240 12 12)"><line x1="12" y1="12" x2="21" y2="12"/><line x1="17" y1="12" x2="18.6" y2="10.4"/><line x1="17" y1="12" x2="18.6" y2="13.6"/></g>
+    <g transform="rotate(300 12 12)"><line x1="12" y1="12" x2="21" y2="12"/><line x1="17" y1="12" x2="18.6" y2="10.4"/><line x1="17" y1="12" x2="18.6" y2="13.6"/></g>
+  </svg>`,
+  // 梅の花：丸みのある花びらを5枚、中心の周りに並べている（中心は黄色いしべ）
+  ume_petal: `<svg viewBox="0 0 24 24" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" fill="currentColor">
+    <g transform="rotate(0 12 12)"><ellipse cx="12" cy="6.5" rx="3" ry="4"/></g>
+    <g transform="rotate(72 12 12)"><ellipse cx="12" cy="6.5" rx="3" ry="4"/></g>
+    <g transform="rotate(144 12 12)"><ellipse cx="12" cy="6.5" rx="3" ry="4"/></g>
+    <g transform="rotate(216 12 12)"><ellipse cx="12" cy="6.5" rx="3" ry="4"/></g>
+    <g transform="rotate(288 12 12)"><ellipse cx="12" cy="6.5" rx="3" ry="4"/></g>
+    <circle cx="12" cy="12" r="1.6" fill="#ffd54f"/>
+  </svg>`,
+  // 桜の花：花びらの先に小さな切れ込み（くぼみ）を付けて、梅と見分けられるようにしている
+  sakura_petal: `<svg viewBox="0 0 24 24" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" fill="currentColor">
+    <g transform="rotate(0 12 12)"><path d="M12,12 C10.3,10 9,7.5 9.6,5 C9.9,3.8 10.8,3 12,4.4 C13.2,3 14.1,3.8 14.4,5 C15,7.5 13.7,10 12,12 Z"/></g>
+    <g transform="rotate(72 12 12)"><path d="M12,12 C10.3,10 9,7.5 9.6,5 C9.9,3.8 10.8,3 12,4.4 C13.2,3 14.1,3.8 14.4,5 C15,7.5 13.7,10 12,12 Z"/></g>
+    <g transform="rotate(144 12 12)"><path d="M12,12 C10.3,10 9,7.5 9.6,5 C9.9,3.8 10.8,3 12,4.4 C13.2,3 14.1,3.8 14.4,5 C15,7.5 13.7,10 12,12 Z"/></g>
+    <g transform="rotate(216 12 12)"><path d="M12,12 C10.3,10 9,7.5 9.6,5 C9.9,3.8 10.8,3 12,4.4 C13.2,3 14.1,3.8 14.4,5 C15,7.5 13.7,10 12,12 Z"/></g>
+    <g transform="rotate(288 12 12)"><path d="M12,12 C10.3,10 9,7.5 9.6,5 C9.9,3.8 10.8,3 12,4.4 C13.2,3 14.1,3.8 14.4,5 C15,7.5 13.7,10 12,12 Z"/></g>
+    <circle cx="12" cy="12" r="1.6" fill="#ffd54f"/>
+  </svg>`,
+  // 花火：中心から10本の光が放射状に広がり、先端に小さな光の粒が付いている
+  hanabi_burst: `<svg viewBox="0 0 24 24" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" fill="currentColor" stroke="currentColor" stroke-width="1.3" stroke-linecap="round">
+    <g transform="rotate(0 12 12)"><line x1="12" y1="12" x2="12" y2="3"/><circle cx="12" cy="3" r="0.9"/></g>
+    <g transform="rotate(36 12 12)"><line x1="12" y1="12" x2="12" y2="3"/><circle cx="12" cy="3" r="0.9"/></g>
+    <g transform="rotate(72 12 12)"><line x1="12" y1="12" x2="12" y2="3"/><circle cx="12" cy="3" r="0.9"/></g>
+    <g transform="rotate(108 12 12)"><line x1="12" y1="12" x2="12" y2="3"/><circle cx="12" cy="3" r="0.9"/></g>
+    <g transform="rotate(144 12 12)"><line x1="12" y1="12" x2="12" y2="3"/><circle cx="12" cy="3" r="0.9"/></g>
+    <g transform="rotate(180 12 12)"><line x1="12" y1="12" x2="12" y2="3"/><circle cx="12" cy="3" r="0.9"/></g>
+    <g transform="rotate(216 12 12)"><line x1="12" y1="12" x2="12" y2="3"/><circle cx="12" cy="3" r="0.9"/></g>
+    <g transform="rotate(252 12 12)"><line x1="12" y1="12" x2="12" y2="3"/><circle cx="12" cy="3" r="0.9"/></g>
+    <g transform="rotate(288 12 12)"><line x1="12" y1="12" x2="12" y2="3"/><circle cx="12" cy="3" r="0.9"/></g>
+    <g transform="rotate(324 12 12)"><line x1="12" y1="12" x2="12" y2="3"/><circle cx="12" cy="3" r="0.9"/></g>
+    <circle cx="12" cy="12" r="1.3" fill="#ffffff" opacity="0.9"/>
+  </svg>`,
 };
 
 // 演出用のCSS（降ってくる・浮かび上がる・横に流れる・ポンと出て消える、の4種類の動き）を、
@@ -476,7 +522,7 @@ function injectBanmenEffectStyles() {
 // 画面にお楽しみ演出（雪・桜吹雪・豆まき・花火・ひな祭り・鯉のぼりなど）を1テーマ分追加する
 function startBanmenEffect(themeKey) {
   const preset = BANMEN_THEME_PRESETS[themeKey];
-  if (!preset || !preset.emoji || preset.emoji.length === 0) return;
+  if (!preset || !((preset.emoji && preset.emoji.length > 0) || preset.shape)) return;
   injectBanmenEffectStyles();
   const layer = document.createElement('div');
   layer.className = 'banmen-effect-layer';
@@ -492,10 +538,11 @@ function startBanmenEffect(themeKey) {
   else if (preset.motion === 'flutter') { count = 16; duration = () => 8 + Math.random() * 6; }
   else { count = 18; duration = () => 7 + Math.random() * 6; } // fall / float
 
+  const hasShape = !!(preset.shape && BANMEN_SHAPE_SVGS[preset.shape]);
+
   for (let i = 0; i < count; i++) {
     const span = document.createElement('span');
     span.className = 'motion-' + preset.motion;
-    span.textContent = preset.emoji[Math.floor(Math.random() * preset.emoji.length)];
     const dur = duration();
     const delay = Math.random() * dur; // マイナスの遅延で、最初から途中まで動いている状態にする
     const size = 0.7 + Math.random() * 0.8;
@@ -503,25 +550,40 @@ function startBanmenEffect(themeKey) {
     if (preset.motion === 'drift' || preset.motion === 'pop' || preset.motion === 'blink') {
       span.style.top = (Math.random() * 90) + 'vh';
     }
-    span.style.fontSize = size + 'rem';
+    if (hasShape) {
+      // 自分で描いた絵（SVG）を使うテーマ：絵文字の文字ではなく、絵そのものを埋め込む
+      span.innerHTML = BANMEN_SHAPE_SVGS[preset.shape];
+      span.style.display = 'inline-block';
+      span.style.width = size + 'rem';
+      span.style.height = size + 'rem';
+    } else {
+      span.textContent = preset.emoji[Math.floor(Math.random() * preset.emoji.length)];
+      span.style.fontSize = size + 'rem';
+    }
     span.style.animationDuration = dur + 's';
     span.style.animationDelay = '-' + delay + 's';
     span.style.setProperty('--drift', (Math.random() * 80 - 40) + 'px');
     span.style.setProperty('--bob', (Math.random() * 24 - 12) + 'px');
     // flutter（ひらひら）用：左右に揺れる幅をランダムにして、1枚ずつ違う揺れ方にする
     span.style.setProperty('--sway', (20 + Math.random() * 30) + 'px');
-    // 雪など、色をはっきり見せたいテーマは、文字の色と縁取り（outline）を指定する
-    // ぼかしの光彩だけだと、薄い色の背景（実際の盤面など）では見えにくくなるため、
-    // はっきりした色の縁取りを四方に付けて、どんな背景でも読めるようにする
+    // 雪など、色をはっきり見せたいテーマは、文字（またはSVGの絵）の色を指定する
     if (preset.color) span.style.color = preset.color;
     if (preset.glow) {
-      span.style.textShadow =
-        `1px 1px 1px ${preset.glow}, -1px -1px 1px ${preset.glow}, ` +
-        `1px -1px 1px ${preset.glow}, -1px 1px 1px ${preset.glow}, ` +
-        `0 0 6px ${preset.glow}, 0 0 10px ${preset.glow}`;
+      if (hasShape) {
+        // SVGの絵は文字ではないのでtext-shadowは効かない。filter（drop-shadow）で
+        // 周りに光彩を付け、薄い色の背景（実際の盤面など）でも見えやすくする
+        span.style.filter = `drop-shadow(0 0 1px ${preset.glow}) drop-shadow(0 0 2.5px ${preset.glow})`;
+      } else {
+        // ぼかしの光彩だけだと、薄い色の背景では見えにくくなるため、
+        // はっきりした色の縁取りを四方に付けて、どんな背景でも読めるようにする
+        span.style.textShadow =
+          `1px 1px 1px ${preset.glow}, -1px -1px 1px ${preset.glow}, ` +
+          `1px -1px 1px ${preset.glow}, -1px 1px 1px ${preset.glow}, ` +
+          `0 0 6px ${preset.glow}, 0 0 10px ${preset.glow}`;
+      }
     }
     // 🌸などの絵文字そのものは、色付きの絵なのでcolor（文字色）では薄くできない。
-    // filterを指定して、見た目を明るく・淡くしている
+    // filterを指定して、見た目を明るく・淡くしている（SVGの絵では使わない）
     if (preset.filter) span.style.filter = preset.filter;
     layer.appendChild(span);
   }
