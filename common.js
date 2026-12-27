@@ -407,8 +407,10 @@ const BANMEN_THEME_PRESETS = {
   // durationMultiplier：動きの速さをゆっくりにする（1より大きいほどゆっくり）
   // respawnColor：1回光るたびに場所・色・大きさを引き直し、毎回違う場所に違う色の花火が上がるようにする
   // bgColor：盤面の背景を夜空のような暗い色に変えて、花火が映えるようにする
+  // countMultiplier：0.5にして、量を半分に減らしている（多すぎたため）
+  // launchTrail：花火が開く前に、下から白い点（打ち上げの光）が上に上がっていく演出を追加する
   hanabi:      { label: '🎆 花火（8月）- 点滅',       name: '花火（点滅）',       emoji: [], shape: 'hanabi_burst', motion: 'blink',
-    sizeRange: [0.9, 3.2], flashColor: true, durationMultiplier: 1.8, respawnColor: true, bgColor: '#070b1f',
+    sizeRange: [0.9, 3.2], flashColor: true, durationMultiplier: 1.8, respawnColor: true, bgColor: '#070b1f', countMultiplier: 0.5, launchTrail: true,
     colorSet: [
       { color: '#ffca28', glow: '#ff6f00' },
       { color: '#ff5252', glow: '#c62828' },
@@ -418,7 +420,7 @@ const BANMEN_THEME_PRESETS = {
       { color: '#b388ff', glow: '#512da8' },
     ] },
   hanabi_fall: { label: '🎆 花火（8月）- 降ってくる', name: '花火（降ってくる）', emoji: [], shape: 'hanabi_burst', motion: 'fall',
-    sizeRange: [0.9, 3.2], durationMultiplier: 1.8, respawnColor: true, bgColor: '#070b1f',
+    sizeRange: [0.9, 3.2], durationMultiplier: 1.8, respawnColor: true, bgColor: '#070b1f', countMultiplier: 0.5,
     colorSet: [
       { color: '#ffca28', glow: '#ff6f00' },
       { color: '#ff5252', glow: '#c62828' },
@@ -428,7 +430,7 @@ const BANMEN_THEME_PRESETS = {
       { color: '#b388ff', glow: '#512da8' },
     ] },
   hanabi_pop:  { label: '🎆 花火（8月）- ポンと出る', name: '花火（ポン）',       emoji: [], shape: 'hanabi_burst', motion: 'pop',
-    sizeRange: [0.9, 3.2], durationMultiplier: 1.8, respawnColor: true, bgColor: '#070b1f',
+    sizeRange: [0.9, 3.2], durationMultiplier: 1.8, respawnColor: true, bgColor: '#070b1f', countMultiplier: 0.5, launchTrail: true,
     colorSet: [
       { color: '#ffca28', glow: '#ff6f00' },
       { color: '#ff5252', glow: '#c62828' },
@@ -567,6 +569,40 @@ function injectBanmenEffectStyles() {
           drop-shadow(0 0 1px var(--glow, transparent)) drop-shadow(0 0 2.5px var(--glow, transparent));
       }
     }
+    /* launchTrail：花火が開く前に、下から白い点（打ち上げの光）が上に上がっていく演出。
+       外側のspan（motion-launch-container）は場所決めの箱で、その中に
+       「上がっていく点（.fx-trail）」と「実際の花火の絵（.fx-burst）」の2つを重ねて入れている。
+       .fx-burstに今までのbanmen-fx-blink／banmen-fx-pop（点滅・ポンと出る動き）をそのまま使い、
+       .fx-trailは同じ時間の中で、花火が開く少し前（50%の手前）までに上に上がりきって消えるようにしている */
+    .banmen-effect-layer span.motion-launch-container { position: absolute; }
+    .banmen-effect-layer span.motion-launch-container .fx-trail {
+      position: absolute; left: 50%; bottom: 0; width: 0.3rem; height: 0.3rem;
+      margin-left: -0.15rem; border-radius: 50%; background: #fff;
+      box-shadow: 0 0 4px #fff, 0 0 9px rgba(255,255,255,0.9);
+      opacity: 0; animation-iteration-count: infinite; animation-timing-function: linear;
+      animation-name: banmen-fx-trail-rise;
+    }
+    .banmen-effect-layer span.motion-launch-container .fx-burst {
+      position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+      animation-iteration-count: infinite;
+    }
+    .banmen-effect-layer span.motion-launch-container .fx-burst.motion-blink {
+      animation-name: banmen-fx-blink; animation-timing-function: ease-in-out;
+    }
+    .banmen-effect-layer span.motion-launch-container .fx-burst.motion-pop {
+      animation-name: banmen-fx-pop; animation-timing-function: ease-in-out;
+    }
+    .banmen-effect-layer span.motion-launch-container .fx-burst.motion-blink.flash-color {
+      animation-name: banmen-fx-blink, banmen-fx-flashcolor;
+      animation-timing-function: ease-in-out, ease-in-out;
+    }
+    @keyframes banmen-fx-trail-rise {
+      0%   { opacity: 0; transform: translateY(var(--rise, 60vh)); }
+      4%   { opacity: 1; }
+      42%  { opacity: 1; transform: translateY(0); }
+      50%  { opacity: 0; transform: translateY(0); }
+      100% { opacity: 0; transform: translateY(0); }
+    }
     /* 確定ボタンを押したときに一度だけ舞う紙吹雪（盤面のみで使用） */
     .confetti-burst-layer { position: fixed; inset: 0; pointer-events: none; z-index: 600; overflow: hidden; }
     .confetti-burst-layer span { position: absolute; top: -5vh; opacity: 0.95; animation-name: confetti-burst-fall; animation-timing-function: ease-in; animation-fill-mode: forwards; }
@@ -602,10 +638,12 @@ function startBanmenEffect(themeKey) {
   }
 
   const hasShape = !!(preset.shape && BANMEN_SHAPE_SVGS[preset.shape]);
+  // launchTrail：花火が開く前に、下から白い点が上がっていく演出を使うテーマかどうか
+  const useLaunch = hasShape && !!preset.launchTrail;
 
   for (let i = 0; i < count; i++) {
     const span = document.createElement('span');
-    span.className = 'motion-' + preset.motion + (preset.flashColor ? ' flash-color' : '');
+    span.className = useLaunch ? 'motion-launch-container' : ('motion-' + preset.motion + (preset.flashColor ? ' flash-color' : ''));
     const dur = duration();
     const delay = Math.random() * dur; // マイナスの遅延で、最初から途中まで動いている状態にする
     // sizeRangeを指定しているテーマは、大きさの範囲を変える（例：花火はもっと大きいものも混ぜる）
@@ -613,10 +651,22 @@ function startBanmenEffect(themeKey) {
     const sizeMax = preset.sizeRange ? preset.sizeRange[1] : 1.5;
     const size = sizeMin + Math.random() * (sizeMax - sizeMin);
     span.style.left = (Math.random() * 100) + 'vw';
+    let topVh = null;
     if (preset.motion === 'drift' || preset.motion === 'pop' || preset.motion === 'blink') {
-      span.style.top = (Math.random() * 90) + 'vh';
+      topVh = Math.random() * 90;
+      span.style.top = topVh + 'vh';
     }
-    if (hasShape) {
+    let burstEl = null, trailEl = null;
+    if (useLaunch) {
+      // 箱（span）の中に、上がっていく白い点（.fx-trail）と、実際の花火の絵（.fx-burst）を入れる
+      span.innerHTML = `<span class="fx-trail"></span><span class="fx-burst motion-${preset.motion}${preset.flashColor ? ' flash-color' : ''}">${BANMEN_SHAPE_SVGS[preset.shape]}</span>`;
+      span.style.display = 'block';
+      span.style.width = size + 'rem';
+      span.style.height = size + 'rem';
+      burstEl = span.querySelector('.fx-burst');
+      trailEl = span.querySelector('.fx-trail');
+      trailEl.style.setProperty('--rise', (100 - (topVh || 0) + 8) + 'vh');
+    } else if (hasShape) {
       // 自分で描いた絵（SVG）を使うテーマ：絵文字の文字ではなく、絵そのものを埋め込む
       span.innerHTML = BANMEN_SHAPE_SVGS[preset.shape];
       span.style.display = 'inline-block';
@@ -626,8 +676,15 @@ function startBanmenEffect(themeKey) {
       span.textContent = preset.emoji[Math.floor(Math.random() * preset.emoji.length)];
       span.style.fontSize = size + 'rem';
     }
-    span.style.animationDuration = dur + 's';
-    span.style.animationDelay = '-' + delay + 's';
+    if (useLaunch) {
+      burstEl.style.animationDuration = dur + 's';
+      burstEl.style.animationDelay = '-' + delay + 's';
+      trailEl.style.animationDuration = dur + 's';
+      trailEl.style.animationDelay = '-' + delay + 's';
+    } else {
+      span.style.animationDuration = dur + 's';
+      span.style.animationDelay = '-' + delay + 's';
+    }
     span.style.setProperty('--drift', (Math.random() * 80 - 40) + 'px');
     span.style.setProperty('--bob', (Math.random() * 24 - 12) + 'px');
     // flutter（ひらひら）用：左右に揺れる幅をランダムにして、1枚ずつ違う揺れ方にする
@@ -667,11 +724,17 @@ function startBanmenEffect(themeKey) {
     // 1回光るたびに場所・色・大きさを引き直し、毎回違う場所に違う色の花火が上がるようにする
     if (preset.respawnColor) {
       const primaryAnimName = 'banmen-fx-' + preset.motion;
-      span.addEventListener('animationiteration', (e) => {
+      const listenEl = useLaunch ? burstEl : span;
+      listenEl.addEventListener('animationiteration', (e) => {
         if (e.animationName !== primaryAnimName) return;
         span.style.left = (Math.random() * 100) + 'vw';
+        let newTopVh = null;
         if (preset.motion === 'drift' || preset.motion === 'pop' || preset.motion === 'blink') {
-          span.style.top = (Math.random() * 90) + 'vh';
+          newTopVh = Math.random() * 90;
+          span.style.top = newTopVh + 'vh';
+        }
+        if (useLaunch) {
+          trailEl.style.setProperty('--rise', (100 - (newTopVh || 0) + 8) + 'vh');
         }
         const newSize = sizeMin + Math.random() * (sizeMax - sizeMin);
         if (hasShape) {
