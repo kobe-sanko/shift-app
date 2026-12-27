@@ -375,10 +375,11 @@ const BANMEN_THEME_PRESETS = {
       { color: '#ffffff', glow: '#777777' },
     ] },
 
-  // 桜：絵文字ではなく、自分で描いた桜の花の絵（SVG）を使っている（花びらの先に、桜らしい切れ込みを付けている）
-  sakura:       { label: '🌸 桜（4月）', name: '桜', emoji: [], shape: 'sakura_petal', motion: 'flutter', color: '#f6b8d0', glow: '#9c5770' },
-  sakura_pop:   { label: '🌸 桜（4月）- ポンと出る', name: '桜（ポン）',       emoji: [], shape: 'sakura_petal', motion: 'pop', color: '#f6b8d0', glow: '#9c5770' },
-  sakura_blink: { label: '🌸 桜（4月）- 点滅',       name: '桜（点滅）',       emoji: [], shape: 'sakura_petal', motion: 'blink', color: '#f6b8d0', glow: '#9c5770' },
+  // 桜：絵文字ではなく、自分で描いた桜の花の絵（SVG）を使っている（花びらの先に、桜らしい切れ込みを付けている）。
+  // countMultiplierで、他のテーマより花びらの量を1.5倍に増やしている
+  sakura:       { label: '🌸 桜（4月）', name: '桜', emoji: [], shape: 'sakura_petal', motion: 'flutter', color: '#f6b8d0', glow: '#9c5770', countMultiplier: 1.5 },
+  sakura_pop:   { label: '🌸 桜（4月）- ポンと出る', name: '桜（ポン）',       emoji: [], shape: 'sakura_petal', motion: 'pop', color: '#f6b8d0', glow: '#9c5770', countMultiplier: 1.5 },
+  sakura_blink: { label: '🌸 桜（4月）- 点滅',       name: '桜（点滅）',       emoji: [], shape: 'sakura_petal', motion: 'blink', color: '#f6b8d0', glow: '#9c5770', countMultiplier: 1.5 },
   nyugakushiki: { label: '🎒 入学式（4月）',         name: '入学式',           emoji: ['🎒'], motion: 'pop' },
   chou:         { label: '🦋 ちょうちょ（4月）',     name: 'ちょうちょ',       emoji: ['🦋'], motion: 'float' },
 
@@ -543,6 +544,8 @@ function startBanmenEffect(themeKey) {
   else if (preset.motion === 'drift') { count = 10; duration = () => 9 + Math.random() * 8; }
   else if (preset.motion === 'flutter') { count = 16; duration = () => 8 + Math.random() * 6; }
   else { count = 18; duration = () => 7 + Math.random() * 6; } // fall / float
+  // countMultiplierを指定しているテーマは、量を増減させる（例：桜は1.5倍）
+  if (preset.countMultiplier) count = Math.round(count * preset.countMultiplier);
 
   const hasShape = !!(preset.shape && BANMEN_SHAPE_SVGS[preset.shape]);
 
