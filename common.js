@@ -404,7 +404,7 @@ const BANMEN_THEME_PRESETS = {
   // 花火：絵文字ではなく、自分で描いた花火の絵（SVG、光が放射状に広がる形）を使っている。
   // colorSetで色を金・赤・青・緑・ピンク・紫からランダムに選び、sizeRangeで大小さまざまな大きさにしている
   hanabi:      { label: '🎆 花火（8月）- 点滅',       name: '花火（点滅）',       emoji: [], shape: 'hanabi_burst', motion: 'blink',
-    sizeRange: [0.8, 2.8],
+    sizeRange: [0.9, 3.2],
     colorSet: [
       { color: '#ffca28', glow: '#ff6f00' },
       { color: '#ff5252', glow: '#c62828' },
@@ -414,7 +414,7 @@ const BANMEN_THEME_PRESETS = {
       { color: '#b388ff', glow: '#512da8' },
     ] },
   hanabi_fall: { label: '🎆 花火（8月）- 降ってくる', name: '花火（降ってくる）', emoji: [], shape: 'hanabi_burst', motion: 'fall',
-    sizeRange: [0.8, 2.8],
+    sizeRange: [0.9, 3.2],
     colorSet: [
       { color: '#ffca28', glow: '#ff6f00' },
       { color: '#ff5252', glow: '#c62828' },
@@ -424,7 +424,7 @@ const BANMEN_THEME_PRESETS = {
       { color: '#b388ff', glow: '#512da8' },
     ] },
   hanabi_pop:  { label: '🎆 花火（8月）- ポンと出る', name: '花火（ポン）',       emoji: [], shape: 'hanabi_burst', motion: 'pop',
-    sizeRange: [0.8, 2.8],
+    sizeRange: [0.9, 3.2],
     colorSet: [
       { color: '#ffca28', glow: '#ff6f00' },
       { color: '#ff5252', glow: '#c62828' },
@@ -491,19 +491,20 @@ const BANMEN_SHAPE_SVGS = {
     <g transform="rotate(288 12 12)"><path d="M12,12 C10.3,10 9,7.5 9.6,5 C9.9,3.8 10.8,3 12,4.4 C13.2,3 14.1,3.8 14.4,5 C15,7.5 13.7,10 12,12 Z"/></g>
     <circle cx="12" cy="12" r="1.6" fill="#ffd54f"/>
   </svg>`,
-  // 花火：中心から10本の光が放射状に広がり、先端に小さな光の粒が付いている
-  hanabi_burst: `<svg viewBox="0 0 24 24" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" fill="currentColor" stroke="currentColor" stroke-width="1.3" stroke-linecap="round">
-    <g transform="rotate(0 12 12)"><line x1="12" y1="12" x2="12" y2="3"/><circle cx="12" cy="3" r="0.9"/></g>
-    <g transform="rotate(36 12 12)"><line x1="12" y1="12" x2="12" y2="3"/><circle cx="12" cy="3" r="0.9"/></g>
-    <g transform="rotate(72 12 12)"><line x1="12" y1="12" x2="12" y2="3"/><circle cx="12" cy="3" r="0.9"/></g>
-    <g transform="rotate(108 12 12)"><line x1="12" y1="12" x2="12" y2="3"/><circle cx="12" cy="3" r="0.9"/></g>
-    <g transform="rotate(144 12 12)"><line x1="12" y1="12" x2="12" y2="3"/><circle cx="12" cy="3" r="0.9"/></g>
-    <g transform="rotate(180 12 12)"><line x1="12" y1="12" x2="12" y2="3"/><circle cx="12" cy="3" r="0.9"/></g>
-    <g transform="rotate(216 12 12)"><line x1="12" y1="12" x2="12" y2="3"/><circle cx="12" cy="3" r="0.9"/></g>
-    <g transform="rotate(252 12 12)"><line x1="12" y1="12" x2="12" y2="3"/><circle cx="12" cy="3" r="0.9"/></g>
-    <g transform="rotate(288 12 12)"><line x1="12" y1="12" x2="12" y2="3"/><circle cx="12" cy="3" r="0.9"/></g>
-    <g transform="rotate(324 12 12)"><line x1="12" y1="12" x2="12" y2="3"/><circle cx="12" cy="3" r="0.9"/></g>
-    <circle cx="12" cy="12" r="1.3" fill="#ffffff" opacity="0.9"/>
+  // 花火：中心に小さな空白を残し、そこから10本の光が外向きに伸びる「爆発」のような形にしている。
+  // 中心から光がびっしり詰まった花の形にならないよう、線を中心から離れた位置から始めている
+  hanabi_burst: `<svg viewBox="0 0 24 24" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linecap="round">
+    <g transform="rotate(0 12 12)"><line x1="12" y1="9" x2="12" y2="1.8"/><circle cx="12" cy="1.8" r="0.55"/></g>
+    <g transform="rotate(36 12 12)"><line x1="12" y1="9" x2="12" y2="1.8"/><circle cx="12" cy="1.8" r="0.55"/></g>
+    <g transform="rotate(72 12 12)"><line x1="12" y1="9" x2="12" y2="1.8"/><circle cx="12" cy="1.8" r="0.55"/></g>
+    <g transform="rotate(108 12 12)"><line x1="12" y1="9" x2="12" y2="1.8"/><circle cx="12" cy="1.8" r="0.55"/></g>
+    <g transform="rotate(144 12 12)"><line x1="12" y1="9" x2="12" y2="1.8"/><circle cx="12" cy="1.8" r="0.55"/></g>
+    <g transform="rotate(180 12 12)"><line x1="12" y1="9" x2="12" y2="1.8"/><circle cx="12" cy="1.8" r="0.55"/></g>
+    <g transform="rotate(216 12 12)"><line x1="12" y1="9" x2="12" y2="1.8"/><circle cx="12" cy="1.8" r="0.55"/></g>
+    <g transform="rotate(252 12 12)"><line x1="12" y1="9" x2="12" y2="1.8"/><circle cx="12" cy="1.8" r="0.55"/></g>
+    <g transform="rotate(288 12 12)"><line x1="12" y1="9" x2="12" y2="1.8"/><circle cx="12" cy="1.8" r="0.55"/></g>
+    <g transform="rotate(324 12 12)"><line x1="12" y1="9" x2="12" y2="1.8"/><circle cx="12" cy="1.8" r="0.55"/></g>
+    <circle cx="12" cy="12" r="0.9" fill="#ffffff" opacity="0.95"/>
   </svg>`,
 };
 
