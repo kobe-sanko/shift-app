@@ -481,6 +481,10 @@ const BANMEN_THEME_PRESETS = {
       { shape: 'xmas_santa',    glow: '#c62828' },
       { shape: 'xmas_reindeer', glow: '#5d4037' },
     ] },
+  // トナカイがそりを引いて、サンタを乗せたまま横に流れていく演出。
+  // shapeAspectで絵を横長（高さの約2.7倍の幅）にし、motion:'drift'で鯉のぼりと同じように左右に動かしている
+  christmas_sleigh: { label: '🦌 クリスマス（12月）- そりに乗ったサンタ', name: 'サンタのそり', emoji: [], shape: 'xmas_sleigh', motion: 'drift',
+    shapeAspect: 2.7, sizeRange: [2.6, 4.2], countMultiplier: 0.2, durationMultiplier: 1.3 },
   osoji:           { label: '🧹 年末の大掃除（12月）',           name: '年末の大掃除',             emoji: ['🧹'], motion: 'pop' },
   toshikoshi:      { label: '🍜 年越しそば（12月）',             name: '年越しそば',               emoji: ['🍜'], motion: 'pop' },
 };
@@ -559,6 +563,32 @@ const BANMEN_SHAPE_SVGS = {
     <circle cx="9.3" cy="12.5" r="0.9" fill="#2b1a10"/>
     <circle cx="14.7" cy="12.5" r="0.9" fill="#2b1a10"/>
     <circle cx="12" cy="16.8" r="1.9" fill="#e53935"/>
+  </svg>`,
+  // トナカイがそりを引いて、サンタを乗せている絵（横長）。左から、そりに乗ったサンタ→ロープ→
+  // 先頭のトナカイ、の順に並べている（motion:'drift'で右方向に流れるので、トナカイが先頭になるようにしている）
+  xmas_sleigh: `<svg viewBox="0 0 64 24" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+    <line x1="30" y1="14" x2="43" y2="14" stroke="#6d4425" stroke-width="1" stroke-linecap="round"/>
+    <path d="M3 20 Q1 22.5 5 22.5 L29 22.5 Q33 22.5 31 18.5 L7 18.5 Q3 18.5 3 20 Z" fill="#8d5a3b"/>
+    <rect x="6" y="9.5" width="21" height="9.5" rx="3" fill="#c62828"/>
+    <rect x="6" y="9.5" width="21" height="2.4" rx="1.2" fill="#ffd54f"/>
+    <ellipse cx="16" cy="15" rx="4.6" ry="4.2" fill="#e53935"/>
+    <path d="M14 9.8 Q16.5 13 19 9.8 Q19 12.3 16.5 12.6 Q14 12.3 14 9.8 Z" fill="#ffffff"/>
+    <circle cx="16.5" cy="8.8" r="2.9" fill="#ffd9b3"/>
+    <path d="M13.3 7.3 Q16.5 2 19.7 7.3 Q16.5 5.6 13.3 7.3 Z" fill="#e53935"/>
+    <rect x="13" y="6.6" width="7" height="1.6" rx="0.8" fill="#ffffff"/>
+    <circle cx="19.8" cy="2.6" r="1.1" fill="#ffffff"/>
+    <ellipse cx="41.5" cy="12.5" rx="1.2" ry="1.6" fill="#8d5a3b"/>
+    <line x1="44" y1="19" x2="41" y2="23" stroke="#6d4425" stroke-width="1.6" stroke-linecap="round"/>
+    <line x1="48" y1="19.5" x2="47" y2="23" stroke="#6d4425" stroke-width="1.6" stroke-linecap="round"/>
+    <line x1="52" y1="19" x2="55" y2="22.5" stroke="#6d4425" stroke-width="1.6" stroke-linecap="round"/>
+    <line x1="55" y1="18.5" x2="58.5" y2="21.5" stroke="#6d4425" stroke-width="1.6" stroke-linecap="round"/>
+    <ellipse cx="49" cy="15" rx="8" ry="5" fill="#8d5a3b"/>
+    <path d="M57 7 Q59.5 2.5 62.5 3 Q60.5 4.5 60.3 7" fill="none" stroke="#6d4425" stroke-width="1.2" stroke-linecap="round"/>
+    <path d="M59 8.5 Q60.5 6 63 6.3" fill="none" stroke="#6d4425" stroke-width="1" stroke-linecap="round"/>
+    <ellipse cx="56" cy="7.3" rx="1.1" ry="1.6" fill="#8d5a3b" transform="rotate(-25 56 7.3)"/>
+    <circle cx="58.5" cy="10" r="3.4" fill="#8d5a3b"/>
+    <circle cx="58" cy="9" r="0.6" fill="#2b1a10"/>
+    <circle cx="61.6" cy="10.5" r="1.3" fill="#e53935"/>
   </svg>`,
 };
 
@@ -754,7 +784,8 @@ function startBanmenEffect(themeKey) {
       // 自分で描いた絵（SVG）を使うテーマ：絵文字の文字ではなく、絵そのものを埋め込む
       span.innerHTML = BANMEN_SHAPE_SVGS[shapeKey];
       span.style.display = 'inline-block';
-      span.style.width = size + 'rem';
+      // shapeAspect：そりのように横長の絵は、高さに対して幅を何倍にするかを指定できる（省略時は正方形）
+      span.style.width = (size * (preset.shapeAspect || 1)) + 'rem';
       span.style.height = size + 'rem';
     } else {
       span.textContent = preset.emoji[Math.floor(Math.random() * preset.emoji.length)];
@@ -827,7 +858,7 @@ function startBanmenEffect(themeKey) {
         }
         const newSize = sizeMin + Math.random() * (sizeMax - sizeMin);
         if (hasShape) {
-          span.style.width = newSize + 'rem';
+          span.style.width = (newSize * (preset.shapeAspect || 1)) + 'rem';
           span.style.height = newSize + 'rem';
         } else {
           span.style.fontSize = newSize + 'rem';
