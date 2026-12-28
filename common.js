@@ -472,8 +472,9 @@ const BANMEN_THEME_PRESETS = {
     color: '#ffd54f', glow: '#ff9800', sizeRange: [1.2, 2.6], respawnColor: true },
   // トナカイがそりを引いて、サンタを乗せたまま横に流れていく演出。
   // shapeAspectで絵を横長（高さの約2.7倍の幅）にし、motion:'drift'で鯉のぼりと同じように左右に動かしている
+  // countMultiplierを0.1にして、画面に出るそりを常に1つだけにしている（2つ同時に出ないように）
   christmas_sleigh: { label: '🦌 クリスマス（12月）- そりに乗ったサンタ', name: 'サンタのそり', emoji: [], shape: 'xmas_sleigh', motion: 'drift',
-    shapeAspect: 2.13, sizeRange: [2.6, 4.2], countMultiplier: 0.2, durationMultiplier: 1.3 },
+    shapeAspect: 2.13, sizeRange: [3.2, 5.0], countMultiplier: 0.1, durationMultiplier: 1.3 },
   osoji:           { label: '🧹 年末の大掃除（12月）',           name: '年末の大掃除',             emoji: ['🧹'], motion: 'pop' },
   toshikoshi:      { label: '🍜 年越しそば（12月）',             name: '年越しそば',               emoji: ['🍜'], motion: 'pop' },
 };
