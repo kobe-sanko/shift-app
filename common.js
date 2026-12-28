@@ -463,21 +463,22 @@ const BANMEN_THEME_PRESETS = {
   christmas:       { label: '🎄 クリスマス（12月）- 降ってくる', name: 'クリスマス（降ってくる）', emoji: ['❄','🎄','🎅'], motion: 'fall' },
   christmas_pop:   { label: '🎄 クリスマス（12月）- ポンと出る', name: 'クリスマス（ポン）',       emoji: ['❄','🎄','🎅'], motion: 'pop' },
   christmas_blink: { label: '🎄 クリスマス（12月）- 点滅',       name: 'クリスマス（点滅）',       emoji: ['❄','🎄','🎅'], motion: 'blink' },
-  // クリスマス（SVGの絵）：絵文字ではなく、自分で描いた星の絵（SVG）を使っている。
-  // サンタ・トナカイは、この点滅・ポンの演出からは外し、下のそりの演出（christmas_sleigh）だけに出すようにした
-  // respawnColor：花火と同じように、1回出るたびに場所・大きさを引き直し、毎回違う場所に出るようにする
-  christmas_svg_pop:   { label: '🎄 クリスマス（12月）- 星（ポン）', name: 'クリスマス（星・ポン）', emoji: [], shape: 'xmas_star', motion: 'pop',
-    color: '#ffd54f', glow: '#ff9800', sizeRange: [1.2, 2.6], respawnColor: true },
-  // combineWithで、下のそり（christmas_sleigh）も一緒に出すようにしている。
-  // これで「クリスマス（星・点滅）」を1つ有効にするだけで、星とそりの両方が出るようになる
-  christmas_svg_blink: { label: '🎄 クリスマス（12月）- 星（点滅）', name: 'クリスマス（星・点滅）', emoji: [], shape: 'xmas_star', motion: 'blink',
-    color: '#ffd54f', glow: '#ff9800', sizeRange: [1.2, 2.6], respawnColor: true, combineWith: ['christmas_sleigh'] },
-  // トナカイがそりを引いて、サンタを乗せたまま横に流れていく演出。
-  // shapeAspectで絵を横長（高さの約2.13倍の幅）にし、motion:'drift'で鯉のぼりと同じように左右に動かしている
-  // countMultiplierを0.1にして、画面に出るそりを常に1つだけにしている（2つ同時に出ないように）。
-  // 上のchristmas_svg_blinkから自動的に呼び出されるので、演出設定画面では単独で有効にする必要はない
-  christmas_sleigh: { label: '🦌 クリスマス（12月）- そりに乗ったサンタ', name: 'サンタのそり', emoji: [], shape: 'xmas_sleigh', motion: 'drift',
-    shapeAspect: 2.13, sizeRange: [3.2, 5.0], countMultiplier: 0.1, durationMultiplier: 1.3 },
+  // クリスマス（SVGの絵）：絵文字ではなく、自分で描いた星・雪の結晶の絵（SVG）を使っている。
+  // サンタ・そりの演出は見た目が見本と合わなかったため取りやめ、星と雪の結晶の組み合わせにした
+  // shapeSet：星と雪の結晶を1枚ずつランダムに選んで出す（星は金色、雪は白っぽい水色の光彩）
+  // respawnColor：花火と同じように、1回出るたびに場所・絵・大きさを引き直し、毎回違う場所に出るようにする
+  christmas_svg_pop:   { label: '🎄 クリスマス（12月）- 星と雪（ポン）', name: 'クリスマス（星と雪・ポン）', emoji: [], motion: 'pop',
+    shapeSet: [
+      { shape: 'xmas_star', color: '#ffd54f', glow: '#ff9800' },
+      { shape: 'snowflake', color: '#ffffff', glow: '#90caf9' },
+    ],
+    sizeRange: [1.2, 2.6], respawnColor: true },
+  christmas_svg_blink: { label: '🎄 クリスマス（12月）- 星と雪（点滅）', name: 'クリスマス（星と雪・点滅）', emoji: [], motion: 'blink',
+    shapeSet: [
+      { shape: 'xmas_star', color: '#ffd54f', glow: '#ff9800' },
+      { shape: 'snowflake', color: '#ffffff', glow: '#90caf9' },
+    ],
+    sizeRange: [1.2, 2.6], respawnColor: true },
   osoji:           { label: '🧹 年末の大掃除（12月）',           name: '年末の大掃除',             emoji: ['🧹'], motion: 'pop' },
   toshikoshi:      { label: '🍜 年越しそば（12月）',             name: '年越しそば',               emoji: ['🍜'], motion: 'pop' },
 };
@@ -531,61 +532,7 @@ const BANMEN_SHAPE_SVGS = {
   xmas_star: `<svg viewBox="0 0 24 24" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" fill="currentColor">
     <path d="M12 2 L14.59 8.36 L21.51 8.82 L16.06 13.64 L17.77 20.41 L12 16.69 L6.23 20.41 L7.94 13.64 L2.49 8.82 L9.41 8.36 Z"/>
   </svg>`,
-  // サンタクロースの顔：赤い帽子・白いポンポン・肌色の顔・白いひげと口ひげを分けて描き、
-  // トナカイ（茶色のみ）と見分けやすいよう、白と赤をはっきり使っている
-  xmas_santa: `<svg viewBox="0 0 24 24" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-    <circle cx="12" cy="12.5" r="4.3" fill="#ffd9b3"/>
-    <circle cx="8.7" cy="13" r="1" fill="#ffb199"/>
-    <circle cx="15.3" cy="13" r="1" fill="#ffb199"/>
-    <circle cx="12" cy="13" r="1" fill="#f4845f"/>
-    <path d="M6.5 13 Q7 21 12 21.5 Q17 21 17.5 13 Q17.5 18.5 12 19 Q6.5 18.5 6.5 13 Z" fill="#ffffff"/>
-    <path d="M9 15.3 Q12 17 15 15.3 Q12 16.3 9 15.3 Z" fill="#ffffff"/>
-    <path d="M5.5 9.5 Q12 0.5 18.5 9.5 Q12 6.3 5.5 9.5 Z" fill="#e53935"/>
-    <rect x="5" y="8.6" width="14" height="2.6" rx="1.3" fill="#ffffff"/>
-    <circle cx="12" cy="1.3" r="1.6" fill="#ffffff"/>
-  </svg>`,
-  // トナカイの顔：全体を茶色でそろえ、角を大きめの枝分かれ、鼻の周りに薄い色のマズル（鼻口部）を
-  // 入れることで、サンタ（白・赤中心）とはっきり見分けられるようにしている
-  xmas_reindeer: `<svg viewBox="0 0 24 24" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-    <path d="M7.5 9 Q4.5 4 2 4.5 Q4 6 4.3 8.5 M6 7.5 Q5 5 3 5" fill="none" stroke="#6d4425" stroke-width="1.4" stroke-linecap="round"/>
-    <path d="M16.5 9 Q19.5 4 22 4.5 Q20 6 19.7 8.5 M18 7.5 Q19 5 21 5" fill="none" stroke="#6d4425" stroke-width="1.4" stroke-linecap="round"/>
-    <ellipse cx="7" cy="10.5" rx="1.4" ry="2" fill="#8d5a3b" transform="rotate(-30 7 10.5)"/>
-    <ellipse cx="17" cy="10.5" rx="1.4" ry="2" fill="#8d5a3b" transform="rotate(30 17 10.5)"/>
-    <ellipse cx="12" cy="13.5" rx="5.3" ry="4.8" fill="#8d5a3b"/>
-    <ellipse cx="12" cy="16" rx="3" ry="2.6" fill="#c89169"/>
-    <circle cx="9.3" cy="12.5" r="0.9" fill="#2b1a10"/>
-    <circle cx="14.7" cy="12.5" r="0.9" fill="#2b1a10"/>
-    <circle cx="12" cy="16.8" r="1.9" fill="#e53935"/>
-  </svg>`,
-  // トナカイがそりを引いて、サンタを乗せている絵（横長）。左から、そりに乗ったサンタ→ロープ→
-  // 先頭のトナカイ、の順に並べている（motion:'drift'で右方向に流れるので、トナカイが先頭になるようにしている）
-  // viewBoxの上側を広げて（0 -6 64 30）、サンタの帽子の先がそりの箱からはみ出して見えるようにし、
-  // そりの前側には赤い巻き物のような飾り（そりらしいカーブ）を付けている
-  xmas_sleigh: `<svg viewBox="0 -6 64 30" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-    <line x1="30" y1="15" x2="43" y2="15" stroke="#6d4425" stroke-width="1" stroke-linecap="round"/>
-    <path d="M3 21 Q1.5 22.8 4.5 22.8 L24 22.8 Q26.5 22.8 25.5 20.5 L5.5 20.5 Q2.5 20.5 3 21 Z" fill="#8d5a3b"/>
-    <path d="M26 20.5 Q33 20.5 31.5 12 Q30.5 8.3 26 9.3" fill="none" stroke="#c62828" stroke-width="2.4" stroke-linecap="round"/>
-    <rect x="5" y="13" width="21" height="7.5" rx="2.2" fill="#c62828"/>
-    <rect x="5" y="13" width="21" height="2.1" rx="1" fill="#ffd54f"/>
-    <ellipse cx="15.5" cy="11.5" rx="6" ry="6.3" fill="#e53935"/>
-    <path d="M13 6 Q15.5 9.6 18 6 Q18 8.8 15.5 9.2 Q13 8.8 13 6 Z" fill="#ffffff"/>
-    <circle cx="15.8" cy="5.2" r="3.1" fill="#ffd9b3"/>
-    <path d="M12 3.3 Q15.8 -2.5 19.6 3.3 Q15.8 1.4 12 3.3 Z" fill="#e53935"/>
-    <rect x="11.6" y="2.5" width="8.4" height="1.8" rx="0.9" fill="#ffffff"/>
-    <circle cx="19.8" cy="-2.6" r="1.3" fill="#ffffff"/>
-    <ellipse cx="41.5" cy="13.5" rx="1.2" ry="1.6" fill="#8d5a3b"/>
-    <line x1="44" y1="20" x2="41" y2="24" stroke="#6d4425" stroke-width="1.6" stroke-linecap="round"/>
-    <line x1="48" y1="20.5" x2="47" y2="24" stroke="#6d4425" stroke-width="1.6" stroke-linecap="round"/>
-    <line x1="52" y1="20" x2="55" y2="23.5" stroke="#6d4425" stroke-width="1.6" stroke-linecap="round"/>
-    <line x1="55" y1="19.5" x2="58.5" y2="22.5" stroke="#6d4425" stroke-width="1.6" stroke-linecap="round"/>
-    <ellipse cx="49" cy="16" rx="8" ry="5" fill="#8d5a3b"/>
-    <path d="M57 8 Q59.5 3.5 62.5 4 Q60.5 5.5 60.3 8" fill="none" stroke="#6d4425" stroke-width="1.2" stroke-linecap="round"/>
-    <path d="M59 9.5 Q60.5 7 63 7.3" fill="none" stroke="#6d4425" stroke-width="1" stroke-linecap="round"/>
-    <ellipse cx="56" cy="8.3" rx="1.1" ry="1.6" fill="#8d5a3b" transform="rotate(-25 56 8.3)"/>
-    <circle cx="58.5" cy="11" r="3.4" fill="#8d5a3b"/>
-    <circle cx="58" cy="10" r="0.6" fill="#2b1a10"/>
-    <circle cx="61.6" cy="11.5" r="1.3" fill="#e53935"/>
-  </svg>`,
+  // サンタ・そりの絵は見本と見た目が合わなかったため取りやめ、星と雪の結晶だけにした（上のpreset参照）
 };
 
 // 演出用のCSS（降ってくる・浮かび上がる・横に流れる・ポンと出て消える、の4種類の動き）を、
