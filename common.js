@@ -465,13 +465,17 @@ const BANMEN_THEME_PRESETS = {
   christmas_blink: { label: '🎄 クリスマス（12月）- 点滅',       name: 'クリスマス（点滅）',       emoji: ['❄','🎄','🎅'], motion: 'blink' },
   // クリスマス（SVGの絵）：絵文字ではなく、自分で描いた星・サンタクロース・トナカイの絵（SVG）を使っている。
   // shapeSetで、絵と色の組み合わせを1枚ずつランダムに選ぶ（紅梅・白梅の半々と同じ仕組みを、絵の種類にも広げたもの）
+  // respawnColor：花火と同じように、1回出るたびに場所・絵・大きさを引き直し、毎回違う場所に出るようにする
+  // sizeRangeを大きめにして、サンタ・トナカイの顔の違いが分かりやすいようにしている
   christmas_svg_pop:   { label: '🎄 クリスマス（12月）- 星・サンタ・トナカイ（ポン）', name: 'クリスマス（星サンタ・ポン）', emoji: [], motion: 'pop',
+    sizeRange: [1.2, 2.6], respawnColor: true,
     shapeSet: [
       { shape: 'xmas_star',     color: '#ffd54f', glow: '#ff9800' },
       { shape: 'xmas_santa',    glow: '#c62828' },
       { shape: 'xmas_reindeer', glow: '#5d4037' },
     ] },
   christmas_svg_blink: { label: '🎄 クリスマス（12月）- 星・サンタ・トナカイ（点滅）', name: 'クリスマス（星サンタ・点滅）', emoji: [], motion: 'blink',
+    sizeRange: [1.2, 2.6], respawnColor: true,
     shapeSet: [
       { shape: 'xmas_star',     color: '#ffd54f', glow: '#ff9800' },
       { shape: 'xmas_santa',    glow: '#c62828' },
@@ -530,27 +534,31 @@ const BANMEN_SHAPE_SVGS = {
   xmas_star: `<svg viewBox="0 0 24 24" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" fill="currentColor">
     <path d="M12 2 L14.59 8.36 L21.51 8.82 L16.06 13.64 L17.77 20.41 L12 16.69 L6.23 20.41 L7.94 13.64 L2.49 8.82 L9.41 8.36 Z"/>
   </svg>`,
-  // サンタクロースの顔：赤い帽子・白いふち・肌色の顔・白いひげ、という決まった色の組み合わせなので、
-  // currentColorではなく、それぞれの色を直接指定している
+  // サンタクロースの顔：赤い帽子・白いポンポン・肌色の顔・白いひげと口ひげを分けて描き、
+  // トナカイ（茶色のみ）と見分けやすいよう、白と赤をはっきり使っている
   xmas_santa: `<svg viewBox="0 0 24 24" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-    <circle cx="12" cy="13" r="5" fill="#ffd9b3"/>
-    <path d="M7 14 Q12 22 17 14 Q17 19 12 20 Q7 19 7 14 Z" fill="#ffffff"/>
-    <path d="M6.5 10 Q12 1 17.5 10 Q12 7 6.5 10 Z" fill="#e53935"/>
-    <circle cx="12" cy="4" r="1.6" fill="#ffffff"/>
-    <rect x="6" y="9" width="12" height="2.4" rx="1.2" fill="#ffffff"/>
-    <circle cx="12" cy="13.5" r="1" fill="#ef5350"/>
+    <circle cx="12" cy="12.5" r="4.3" fill="#ffd9b3"/>
+    <circle cx="8.7" cy="13" r="1" fill="#ffb199"/>
+    <circle cx="15.3" cy="13" r="1" fill="#ffb199"/>
+    <circle cx="12" cy="13" r="1" fill="#f4845f"/>
+    <path d="M6.5 13 Q7 21 12 21.5 Q17 21 17.5 13 Q17.5 18.5 12 19 Q6.5 18.5 6.5 13 Z" fill="#ffffff"/>
+    <path d="M9 15.3 Q12 17 15 15.3 Q12 16.3 9 15.3 Z" fill="#ffffff"/>
+    <path d="M5.5 9.5 Q12 0.5 18.5 9.5 Q12 6.3 5.5 9.5 Z" fill="#e53935"/>
+    <rect x="5" y="8.6" width="14" height="2.6" rx="1.3" fill="#ffffff"/>
+    <circle cx="12" cy="1.3" r="1.6" fill="#ffffff"/>
   </svg>`,
-  // トナカイの顔：茶色の顔・角・耳と、赤い鼻（ルドルフ）という決まった色の組み合わせなので、
-  // これもcurrentColorではなく、それぞれの色を直接指定している
+  // トナカイの顔：全体を茶色でそろえ、角を大きめの枝分かれ、鼻の周りに薄い色のマズル（鼻口部）を
+  // 入れることで、サンタ（白・赤中心）とはっきり見分けられるようにしている
   xmas_reindeer: `<svg viewBox="0 0 24 24" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-    <ellipse cx="7.5" cy="11" rx="1.3" ry="1.8" fill="#8d5a3b" transform="rotate(-25 7.5 11)"/>
-    <ellipse cx="16.5" cy="11" rx="1.3" ry="1.8" fill="#8d5a3b" transform="rotate(25 16.5 11)"/>
-    <path d="M7 10 Q5 6 3 7 Q5 8 5.5 10" fill="none" stroke="#6d4425" stroke-width="1.3" stroke-linecap="round"/>
-    <path d="M17 10 Q19 6 21 7 Q19 8 18.5 10" fill="none" stroke="#6d4425" stroke-width="1.3" stroke-linecap="round"/>
-    <ellipse cx="12" cy="14" rx="5" ry="4.5" fill="#8d5a3b"/>
-    <circle cx="9.5" cy="12.5" r="0.8" fill="#2b1a10"/>
-    <circle cx="14.5" cy="12.5" r="0.8" fill="#2b1a10"/>
-    <circle cx="12" cy="17" r="1.8" fill="#e53935"/>
+    <path d="M7.5 9 Q4.5 4 2 4.5 Q4 6 4.3 8.5 M6 7.5 Q5 5 3 5" fill="none" stroke="#6d4425" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M16.5 9 Q19.5 4 22 4.5 Q20 6 19.7 8.5 M18 7.5 Q19 5 21 5" fill="none" stroke="#6d4425" stroke-width="1.4" stroke-linecap="round"/>
+    <ellipse cx="7" cy="10.5" rx="1.4" ry="2" fill="#8d5a3b" transform="rotate(-30 7 10.5)"/>
+    <ellipse cx="17" cy="10.5" rx="1.4" ry="2" fill="#8d5a3b" transform="rotate(30 17 10.5)"/>
+    <ellipse cx="12" cy="13.5" rx="5.3" ry="4.8" fill="#8d5a3b"/>
+    <ellipse cx="12" cy="16" rx="3" ry="2.6" fill="#c89169"/>
+    <circle cx="9.3" cy="12.5" r="0.9" fill="#2b1a10"/>
+    <circle cx="14.7" cy="12.5" r="0.9" fill="#2b1a10"/>
+    <circle cx="12" cy="16.8" r="1.9" fill="#e53935"/>
   </svg>`,
 };
 
@@ -824,7 +832,21 @@ function startBanmenEffect(themeKey) {
         } else {
           span.style.fontSize = newSize + 'rem';
         }
-        if (preset.colorSet && preset.colorSet.length > 0) {
+        // shapeSetのテーマ（星・サンタ・トナカイなど）は、絵そのものも1回ごとに引き直す
+        if (hasShapeSet) {
+          const shapePick = preset.shapeSet[Math.floor(Math.random() * preset.shapeSet.length)];
+          const burstTarget = useLaunch ? burstEl : span;
+          burstTarget.innerHTML = BANMEN_SHAPE_SVGS[shapePick.shape];
+          span.style.filter = '';
+          if (shapePick.color) {
+            span.style.color = shapePick.color;
+          } else {
+            span.style.color = '';
+          }
+          if (shapePick.glow) {
+            span.style.filter = `drop-shadow(0 0 1px ${shapePick.glow}) drop-shadow(0 0 2.5px ${shapePick.glow})`;
+          }
+        } else if (preset.colorSet && preset.colorSet.length > 0) {
           const pick = preset.colorSet[Math.floor(Math.random() * preset.colorSet.length)];
           span.style.color = pick.color;
           if (preset.flashColor) {
