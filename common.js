@@ -467,18 +467,19 @@ const BANMEN_THEME_PRESETS = {
   // サンタ・そりの演出は見た目が見本と合わなかったため取りやめ、星と雪の結晶の組み合わせにした
   // shapeSet：星と雪の結晶を1枚ずつランダムに選んで出す（星は金色、雪は白っぽい水色の光彩）
   // respawnColor：花火と同じように、1回出るたびに場所・絵・大きさを引き直し、毎回違う場所に出るようにする
+  // bgColor：花火（8月）と同じように、盤面の背景を暗くして、星・雪の結晶がくっきり見えるようにしている
   christmas_svg_pop:   { label: '🎄 クリスマス（12月）- 星と雪（ポン）', name: 'クリスマス（星と雪・ポン）', emoji: [], motion: 'pop',
     shapeSet: [
       { shape: 'xmas_star', color: '#ffd54f', glow: '#ff9800' },
       { shape: 'snowflake', color: '#ffffff', glow: '#90caf9' },
     ],
-    sizeRange: [1.2, 2.6], respawnColor: true },
+    sizeRange: [1.2, 2.6], respawnColor: true, bgColor: '#0a1830' },
   christmas_svg_blink: { label: '🎄 クリスマス（12月）- 星と雪（点滅）', name: 'クリスマス（星と雪・点滅）', emoji: [], motion: 'blink',
     shapeSet: [
       { shape: 'xmas_star', color: '#ffd54f', glow: '#ff9800' },
       { shape: 'snowflake', color: '#ffffff', glow: '#90caf9' },
     ],
-    sizeRange: [1.2, 2.6], respawnColor: true },
+    sizeRange: [1.2, 2.6], respawnColor: true, bgColor: '#0a1830' },
   osoji:           { label: '🧹 年末の大掃除（12月）',           name: '年末の大掃除',             emoji: ['🧹'], motion: 'pop' },
   toshikoshi:      { label: '🍜 年越しそば（12月）',             name: '年越しそば',               emoji: ['🍜'], motion: 'pop' },
 };
