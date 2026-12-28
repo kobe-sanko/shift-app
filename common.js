@@ -751,7 +751,9 @@ function startBanmenEffect(themeKey) {
     const sizeMin = preset.sizeRange ? preset.sizeRange[0] : 0.7;
     const sizeMax = preset.sizeRange ? preset.sizeRange[1] : 1.5;
     const size = sizeMin + Math.random() * (sizeMax - sizeMin);
-    span.style.left = (Math.random() * 100) + 'vw';
+    // drift（横に流れる動き）は、CSSのアニメーション自体が画面の端から端まで動くので、
+    // leftは0にしておく（ランダムにすると、画面の途中から出てくるように見えてしまう）
+    span.style.left = (preset.motion === 'drift') ? '0vw' : ((Math.random() * 100) + 'vw');
     let topVh = null;
     if (preset.motion === 'drift' || preset.motion === 'pop' || preset.motion === 'blink') {
       topVh = Math.random() * 90;
@@ -843,7 +845,7 @@ function startBanmenEffect(themeKey) {
       const listenEl = useLaunch ? burstEl : span;
       listenEl.addEventListener('animationiteration', (e) => {
         if (e.animationName !== primaryAnimName) return;
-        span.style.left = (Math.random() * 100) + 'vw';
+        span.style.left = (preset.motion === 'drift') ? '0vw' : ((Math.random() * 100) + 'vw');
         let newTopVh = null;
         if (preset.motion === 'drift' || preset.motion === 'pop' || preset.motion === 'blink') {
           newTopVh = Math.random() * 90;
