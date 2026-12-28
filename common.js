@@ -468,11 +468,14 @@ const BANMEN_THEME_PRESETS = {
   // respawnColor：花火と同じように、1回出るたびに場所・大きさを引き直し、毎回違う場所に出るようにする
   christmas_svg_pop:   { label: '🎄 クリスマス（12月）- 星（ポン）', name: 'クリスマス（星・ポン）', emoji: [], shape: 'xmas_star', motion: 'pop',
     color: '#ffd54f', glow: '#ff9800', sizeRange: [1.2, 2.6], respawnColor: true },
+  // combineWithで、下のそり（christmas_sleigh）も一緒に出すようにしている。
+  // これで「クリスマス（星・点滅）」を1つ有効にするだけで、星とそりの両方が出るようになる
   christmas_svg_blink: { label: '🎄 クリスマス（12月）- 星（点滅）', name: 'クリスマス（星・点滅）', emoji: [], shape: 'xmas_star', motion: 'blink',
-    color: '#ffd54f', glow: '#ff9800', sizeRange: [1.2, 2.6], respawnColor: true },
+    color: '#ffd54f', glow: '#ff9800', sizeRange: [1.2, 2.6], respawnColor: true, combineWith: ['christmas_sleigh'] },
   // トナカイがそりを引いて、サンタを乗せたまま横に流れていく演出。
-  // shapeAspectで絵を横長（高さの約2.7倍の幅）にし、motion:'drift'で鯉のぼりと同じように左右に動かしている
-  // countMultiplierを0.1にして、画面に出るそりを常に1つだけにしている（2つ同時に出ないように）
+  // shapeAspectで絵を横長（高さの約2.13倍の幅）にし、motion:'drift'で鯉のぼりと同じように左右に動かしている
+  // countMultiplierを0.1にして、画面に出るそりを常に1つだけにしている（2つ同時に出ないように）。
+  // 上のchristmas_svg_blinkから自動的に呼び出されるので、演出設定画面では単独で有効にする必要はない
   christmas_sleigh: { label: '🦌 クリスマス（12月）- そりに乗ったサンタ', name: 'サンタのそり', emoji: [], shape: 'xmas_sleigh', motion: 'drift',
     shapeAspect: 2.13, sizeRange: [3.2, 5.0], countMultiplier: 0.1, durationMultiplier: 1.3 },
   osoji:           { label: '🧹 年末の大掃除（12月）',           name: '年末の大掃除',             emoji: ['🧹'], motion: 'pop' },
@@ -884,6 +887,12 @@ function startBanmenEffect(themeKey) {
     layer.appendChild(span);
   }
   document.body.appendChild(layer);
+
+  // combineWith：このテーマと一緒に、別のテーマも自動的に出したい場合に使う
+  // （例：クリスマスの星点滅と、サンタのそりを1つのテーマとしてまとめて出す）
+  if (preset.combineWith && preset.combineWith.length > 0) {
+    preset.combineWith.forEach(subKey => startBanmenEffect(subKey));
+  }
 }
 
 // 今出ている演出（雪・桜吹雪など）とお知らせメッセージを消す（日付・月を切り替えたときに、
