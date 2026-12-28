@@ -463,24 +463,13 @@ const BANMEN_THEME_PRESETS = {
   christmas:       { label: '🎄 クリスマス（12月）- 降ってくる', name: 'クリスマス（降ってくる）', emoji: ['❄','🎄','🎅'], motion: 'fall' },
   christmas_pop:   { label: '🎄 クリスマス（12月）- ポンと出る', name: 'クリスマス（ポン）',       emoji: ['❄','🎄','🎅'], motion: 'pop' },
   christmas_blink: { label: '🎄 クリスマス（12月）- 点滅',       name: 'クリスマス（点滅）',       emoji: ['❄','🎄','🎅'], motion: 'blink' },
-  // クリスマス（SVGの絵）：絵文字ではなく、自分で描いた星・サンタクロース・トナカイの絵（SVG）を使っている。
-  // shapeSetで、絵と色の組み合わせを1枚ずつランダムに選ぶ（紅梅・白梅の半々と同じ仕組みを、絵の種類にも広げたもの）
-  // respawnColor：花火と同じように、1回出るたびに場所・絵・大きさを引き直し、毎回違う場所に出るようにする
-  // sizeRangeを大きめにして、サンタ・トナカイの顔の違いが分かりやすいようにしている
-  christmas_svg_pop:   { label: '🎄 クリスマス（12月）- 星・サンタ・トナカイ（ポン）', name: 'クリスマス（星サンタ・ポン）', emoji: [], motion: 'pop',
-    sizeRange: [1.2, 2.6], respawnColor: true,
-    shapeSet: [
-      { shape: 'xmas_star',     color: '#ffd54f', glow: '#ff9800' },
-      { shape: 'xmas_santa',    glow: '#c62828' },
-      { shape: 'xmas_reindeer', glow: '#5d4037' },
-    ] },
-  christmas_svg_blink: { label: '🎄 クリスマス（12月）- 星・サンタ・トナカイ（点滅）', name: 'クリスマス（星サンタ・点滅）', emoji: [], motion: 'blink',
-    sizeRange: [1.2, 2.6], respawnColor: true,
-    shapeSet: [
-      { shape: 'xmas_star',     color: '#ffd54f', glow: '#ff9800' },
-      { shape: 'xmas_santa',    glow: '#c62828' },
-      { shape: 'xmas_reindeer', glow: '#5d4037' },
-    ] },
+  // クリスマス（SVGの絵）：絵文字ではなく、自分で描いた星の絵（SVG）を使っている。
+  // サンタ・トナカイは、この点滅・ポンの演出からは外し、下のそりの演出（christmas_sleigh）だけに出すようにした
+  // respawnColor：花火と同じように、1回出るたびに場所・大きさを引き直し、毎回違う場所に出るようにする
+  christmas_svg_pop:   { label: '🎄 クリスマス（12月）- 星（ポン）', name: 'クリスマス（星・ポン）', emoji: [], shape: 'xmas_star', motion: 'pop',
+    color: '#ffd54f', glow: '#ff9800', sizeRange: [1.2, 2.6], respawnColor: true },
+  christmas_svg_blink: { label: '🎄 クリスマス（12月）- 星（点滅）', name: 'クリスマス（星・点滅）', emoji: [], shape: 'xmas_star', motion: 'blink',
+    color: '#ffd54f', glow: '#ff9800', sizeRange: [1.2, 2.6], respawnColor: true },
   // トナカイがそりを引いて、サンタを乗せたまま横に流れていく演出。
   // shapeAspectで絵を横長（高さの約2.7倍の幅）にし、motion:'drift'で鯉のぼりと同じように左右に動かしている
   christmas_sleigh: { label: '🦌 クリスマス（12月）- そりに乗ったサンタ', name: 'サンタのそり', emoji: [], shape: 'xmas_sleigh', motion: 'drift',
