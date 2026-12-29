@@ -484,7 +484,7 @@ const BANMEN_THEME_PRESETS = {
   // クリスマス（イラスト）：ふじもとさんが他のAI（画像生成）で作ってもらった、サンタのそり・トナカイのイラストをそのまま使う候補。
   // image：SVGではなく、assetsフォルダの画像ファイル（PNG、背景は透明）をそのまま表示する
   // shapeAspect：画像の横幅÷高さの比率（500×328pxの画像なので、約1.52）
-  christmas_illust_sleigh: { label: '🎄 クリスマス（12月）- イラスト（サンタのそり）', name: 'クリスマス（イラスト）', emoji: [], motion: 'pop',
+  christmas_illust_sleigh: { label: '🎄 クリスマス（12月）- イラスト（サンタのそり）', name: 'クリスマス（イラスト）', emoji: [], motion: 'sweep_s',
     image: 'xmas_santa_sleigh.png', shapeAspect: 1.52, sizeRange: [5, 7], bgColor: '#0a1830' },
   osoji:           { label: '🧹 年末の大掃除（12月）',           name: '年末の大掃除',             emoji: ['🧹'], motion: 'pop' },
   toshikoshi:      { label: '🍜 年越しそば（12月）',             name: '年越しそば',               emoji: ['🍜'], motion: 'pop' },
@@ -559,6 +559,8 @@ function injectBanmenEffectStyles() {
     .banmen-effect-layer span.motion-fall  { top: -10vh; animation-name: banmen-fx-fall; }
     .banmen-effect-layer span.motion-float { top: 100vh; animation-name: banmen-fx-float; }
     .banmen-effect-layer span.motion-drift { animation-name: banmen-fx-drift; }
+    /* sweep_s：そりのように、左から右へ、S字を描きながら飛んでいく動き（ease-in-outで滑らかに） */
+    .banmen-effect-layer span.motion-sweep_s { animation-name: banmen-fx-sweep-s; animation-timing-function: ease-in-out; }
     .banmen-effect-layer span.motion-pop   { animation-name: banmen-fx-pop; animation-timing-function: ease-in-out; }
     .banmen-effect-layer span.motion-blink { animation-name: banmen-fx-blink; animation-timing-function: ease-in-out; }
     /* flutter：桜の花びらのように、左右にひらひら揺れながら落ちる動き。
@@ -579,6 +581,14 @@ function injectBanmenEffectStyles() {
       100%  { transform: translate(var(--drift, 15px), 115vh) rotate(150deg); opacity: 0.85; }
     }
     @keyframes banmen-fx-drift { 0% { transform: translate(-10vw, 0); opacity: 0.9; } 100% { transform: translate(110vw, var(--bob,12px)); opacity: 0.85; } }
+    /* サンタのそりのように、左から右へ、上下にS字を描きながら進む動き */
+    @keyframes banmen-fx-sweep-s {
+      0%   { transform: translate(-15vw, 0vh)   rotate(-6deg); opacity: 0.95; }
+      25%  { transform: translate(15vw, -12vh)  rotate(4deg); }
+      50%  { transform: translate(50vw, 0vh)    rotate(-4deg); }
+      75%  { transform: translate(85vw, 12vh)   rotate(4deg); }
+      100% { transform: translate(115vw, 0vh)   rotate(-6deg); opacity: 0.95; }
+    }
     @keyframes banmen-fx-pop   { 0%, 100% { transform: scale(0); opacity: 0; } 50% { transform: scale(1); opacity: 1; } }
     @keyframes banmen-fx-blink { 0%, 100% { opacity: 0.15; transform: scale(0.85); } 50% { opacity: 1; transform: scale(1.1); } }
     /* flash-color：花火のように、白い閃光から色が付いていくように見せる動き。
@@ -679,6 +689,8 @@ function startBanmenEffect(themeKey) {
   if (preset.motion === 'pop') { count = 7; duration = () => 4 + Math.random() * 4; }
   else if (preset.motion === 'blink') { count = 12; duration = () => 1.4 + Math.random() * 1.8; }
   else if (preset.motion === 'drift') { count = 10; duration = () => 9 + Math.random() * 8; }
+  // sweep_s：そりのイラストのように、大きい絵を少ない数だけ、ゆっくりS字で飛ばす
+  else if (preset.motion === 'sweep_s') { count = 3; duration = () => 11 + Math.random() * 6; }
   else if (preset.motion === 'flutter') { count = 16; duration = () => 8 + Math.random() * 6; }
   else { count = 18; duration = () => 7 + Math.random() * 6; } // fall / float
   // countMultiplierを指定しているテーマは、量を増減させる（例：桜は1.5倍）
@@ -714,12 +726,13 @@ function startBanmenEffect(themeKey) {
     } else {
       size = sizeMin + Math.random() * (sizeMax - sizeMin);
     }
-    // drift（横に流れる動き）は、CSSのアニメーション自体が画面の端から端まで動くので、
+    // drift・sweep_s（横に流れる動き）は、CSSのアニメーション自体が画面の端から端まで動くので、
     // leftは0にしておく（ランダムにすると、画面の途中から出てくるように見えてしまう）
-    span.style.left = (preset.motion === 'drift') ? '0vw' : ((Math.random() * 100) + 'vw');
+    span.style.left = (preset.motion === 'drift' || preset.motion === 'sweep_s') ? '0vw' : ((Math.random() * 100) + 'vw');
     let topVh = null;
-    if (preset.motion === 'drift' || preset.motion === 'pop' || preset.motion === 'blink') {
-      topVh = Math.random() * 90;
+    if (preset.motion === 'drift' || preset.motion === 'pop' || preset.motion === 'blink' || preset.motion === 'sweep_s') {
+      // sweep_sは上下にS字で揺れるので、上下の余白を広めに取って、画面の端で絵が切れないようにする
+      topVh = (preset.motion === 'sweep_s') ? (15 + Math.random() * 50) : (Math.random() * 90);
       span.style.top = topVh + 'vh';
     }
     // shapeSetがあるテーマは、絵と色の組み合わせを1枚ずつランダムに選ぶ
@@ -813,10 +826,10 @@ function startBanmenEffect(themeKey) {
       const listenEl = useLaunch ? burstEl : span;
       listenEl.addEventListener('animationiteration', (e) => {
         if (e.animationName !== primaryAnimName) return;
-        span.style.left = (preset.motion === 'drift') ? '0vw' : ((Math.random() * 100) + 'vw');
+        span.style.left = (preset.motion === 'drift' || preset.motion === 'sweep_s') ? '0vw' : ((Math.random() * 100) + 'vw');
         let newTopVh = null;
-        if (preset.motion === 'drift' || preset.motion === 'pop' || preset.motion === 'blink') {
-          newTopVh = Math.random() * 90;
+        if (preset.motion === 'drift' || preset.motion === 'pop' || preset.motion === 'blink' || preset.motion === 'sweep_s') {
+          newTopVh = (preset.motion === 'sweep_s') ? (15 + Math.random() * 50) : (Math.random() * 90);
           span.style.top = newTopVh + 'vh';
         }
         if (useLaunch) {
