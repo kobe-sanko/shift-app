@@ -87,6 +87,11 @@
       <button type="button" class="btn-preview" onclick="previewSelectedTheme()">👁 確認</button>
     </div>
     <div class="form-row">
+      <label><input type="checkbox" id="f_bgcolor_on" onchange="document.getElementById('f_bgcolor').disabled = !this.checked">盤面の背景色を変える</label>
+      <input type="color" id="f_bgcolor" value="#0a1830" disabled>
+      <span style="font-size:0.75rem;color:#999;">（チェックしない場合は、今の盤面の背景と同じ色のままになります）</span>
+    </div>
+    <div class="form-row">
       <button class="btn btn-add" onclick="addEvent()">登録</button>
       <span id="f-msg" style="font-size:0.78rem;color:#888;"></span>
     </div>
@@ -100,6 +105,7 @@
         <tr>
           <th>期間</th>
           <th>演出</th>
+          <th>背景色</th>
           <th>有効</th>
           <th style="width:60px">削除</th>
         </tr>
@@ -169,7 +175,16 @@
           <td>${formatMd(r.month_start, r.day_start)} 〜 ${formatMd(r.month_end, r.day_end)}</td>
           <td>
             <span class="chip">${preset.name || preset.label || r.theme_key}</span>
-            <button class="btn-preview" style="margin-left:6px;" onclick="previewTheme('${r.theme_key}')">👁 確認</button>
+            <button class="btn-preview" style="margin-left:6px;" onclick="previewTheme('${r.theme_key}', document.getElementById('bgcolor_on_${r.id}').checked ? document.getElementById('bgcolor_${r.id}').value : null)">👁 確認</button>
+          </td>
+          <td>
+            <label style="display:inline-flex;align-items:center;gap:4px;">
+              <input type="checkbox" id="bgcolor_on_${r.id}" ${r.bg_color ? 'checked' : ''}
+                onchange="document.getElementById('bgcolor_${r.id}').style.opacity = this.checked ? '' : '0.4'; updateBgColor(${r.id}, this.checked, document.getElementById('bgcolor_${r.id}').value)">
+              <input type="color" id="bgcolor_${r.id}" value="${r.bg_color || '#0a1830'}"
+                style="${r.bg_color ? '' : 'opacity:0.4;'}"
+                onchange="document.getElementById('bgcolor_on_${r.id}').checked = true; this.style.opacity=''; updateBgColor(${r.id}, true, this.value)">
+            </label>
           </td>
           <td><input type="checkbox" class="enabled-toggle" ${r.enabled ? 'checked' : ''} onchange="toggleEnabled(${r.id}, this.checked)"></td>
           <td><button class="btn-del" onclick="deleteEvent(${r.id})">削除</button></td>
@@ -191,9 +206,11 @@
 
       const preset = BANMEN_THEME_PRESETS[theme] || {};
       const themeLabel = preset.name || preset.label || theme;
+      const bgOn = document.getElementById('f_bgcolor_on').checked;
+      const bgColor = bgOn ? document.getElementById('f_bgcolor').value : null;
       const insert = {
         label: null, month_start: sm, day_start: sd, month_end: em, day_end: ed,
-        theme_key: theme, enabled: true,
+        theme_key: theme, enabled: true, bg_color: bgColor,
       };
       const { error } = await sb.from('shift_banmen_event').insert(insert);
       if (error) { showMsg('登録に失敗しました: ' + error.message, 'err'); return; }
@@ -205,7 +222,22 @@
       document.getElementById('f_end_m').value = '';
       document.getElementById('f_end_d').value = '';
       document.getElementById('f_theme').value = 'none';
+      document.getElementById('f_bgcolor_on').checked = false;
+      document.getElementById('f_bgcolor').disabled = true;
       showMsg('登録しました', 'ok');
+      await loadEvents();
+    }
+
+    // 背景色のチェック・色を変えたときに、そのままデータベースへ保存する
+    async function updateBgColor(id, checked, value) {
+      if (!canEdit()) { showMsg('閲覧のみモードのため変更できません', 'err'); await loadEvents(); return; }
+      const { error } = await sb.from('shift_banmen_event').update({ bg_color: checked ? value : null }).eq('id', id);
+      if (error) { showMsg('更新に失敗しました: ' + error.message, 'err'); return; }
+      const target = eventRows.find(r => r.id === id);
+      if (target) {
+        const preset = BANMEN_THEME_PRESETS[target.theme_key] || {};
+        logChange('盤面の演出設定', '背景色を変更', preset.name || preset.label || target.theme_key, checked ? value : 'なし（元の色）');
+      }
       await loadEvents();
     }
 
@@ -237,12 +269,15 @@
 
     // 「確認」ボタン：選んでいるテーマの動きを、その場でプレビュー表示する
     function previewSelectedTheme() {
-      previewTheme(document.getElementById('f_theme').value);
+      const bgOn = document.getElementById('f_bgcolor_on').checked;
+      const bgColor = bgOn ? document.getElementById('f_bgcolor').value : null;
+      previewTheme(document.getElementById('f_theme').value, bgColor);
     }
 
     // 演出テーマ1つを、画面いっぱいに大きく表示して確認できるようにする
     // 名前はBANMEN_THEME_PRESETSから自分で調べるので、テーマのキーだけ渡せばよい
-    function previewTheme(themeKey) {
+    // bgColorOverride：このイベント専用の背景色を指定している場合、その色をプレビューにも反映する
+    function previewTheme(themeKey, bgColorOverride) {
       const overlay = document.getElementById('preview-overlay');
       const labelEl = document.getElementById('preview-label');
       const noneEl = document.getElementById('preview-none');
@@ -252,6 +287,7 @@
       const hasEmoji = preset && ((preset.emoji && preset.emoji.length > 0) || preset.shape || (preset.shapeSet && preset.shapeSet.length > 0));
       noneEl.style.display = hasEmoji ? 'none' : '';
       overlay.style.display = 'flex';
+      overlay.style.backgroundColor = bgColorOverride || (preset && preset.bgColor) || '#1b2838';
       if (hasEmoji) {
         injectBanmenEffectStyles();
         startBanmenEffect(themeKey);
@@ -261,7 +297,9 @@
     }
 
     function closePreview() {
-      document.getElementById('preview-overlay').style.display = 'none';
+      const overlay = document.getElementById('preview-overlay');
+      overlay.style.display = 'none';
+      overlay.style.backgroundColor = '';
       clearBanmenEffects();
     }
 
