@@ -367,6 +367,12 @@ const BANMEN_THEME_PRESETS = {
   yukidaruma:     { label: '⛄ 雪だるま（2月）- ポンと出る',   name: '雪だるま（ポン）',     emoji: ['⛄','❄️'], motion: 'pop' },
   yukidaruma_fall:{ label: '⛄ 雪だるま（2月）- 降ってくる',   name: '雪だるま（降ってくる）', emoji: ['⛄','❄️'], motion: 'fall' },
 
+  // 2月（イラスト）：ふじもとさんが他のAI（画像生成）で作ってもらった、雪だるま・赤鬼・青鬼のイラストをそのまま使う候補。
+  // サンタのそり（christmas_illust_sleigh）と同じしくみで、横にS字で流れる動き（sweep_s）にしている
+  // shapeAspect：画像の横幅÷高さの比率（520×339pxの画像なので、約1.53）
+  setsubun_illust: { label: '👹 2月（イラスト）- 雪だるま・鬼', name: '2月（イラスト）', emoji: [], motion: 'sweep_s',
+    image: 'feb_setsubun_yukidaruma.png', shapeAspect: 1.53, sizeRange: [6, 8] },
+
   hinamatsuri:       { label: '🎎 ひな祭り（3月）- ポンと出る', name: 'ひな祭り（ポン）',     emoji: ['🎎','🌸'], motion: 'pop' },
   hinamatsuri_fall:  { label: '🎎 ひな祭り（3月）- 降ってくる', name: 'ひな祭り（降ってくる）', emoji: ['🎎','🌸'], motion: 'fall' },
   hinamatsuri_blink: { label: '🎎 ひな祭り（3月）- 点滅',       name: 'ひな祭り（点滅）',     emoji: ['🎎','🌸'], motion: 'blink' },

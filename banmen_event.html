@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>盤面の演出設定</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="common.js?v=5"></script>
+  <script src="common.js?v=6"></script>
   <style>
     body { font-family: sans-serif; margin: 0; padding: 10px; background: #f5f5f5; }
     h1 { font-size: 1.2rem; text-align: center; margin: 6px 0; }
@@ -23,6 +23,7 @@
     .form-row label { font-size: 0.8rem; color: #555; white-space: nowrap; }
     .form-row input[type="number"] { font-size: 0.85rem; padding: 5px 4px; border: 1px solid #ccc; border-radius: 4px; width: 50px; text-align: center; }
     .form-row select { font-size: 0.85rem; padding: 5px 8px; border: 1px solid #ccc; border-radius: 4px; }
+    .form-row select.month-select { width: 70px; }
     .md-pair { display: inline-flex; align-items: center; gap: 2px; }
     .btn { font-size: 0.82rem; padding: 6px 16px; border: none; border-radius: 4px; cursor: pointer; color: white; }
     .btn-add { background: #27ae60; }
@@ -72,12 +73,12 @@
     <div class="form-row">
       <label>開始</label>
       <span class="md-pair">
-        <input type="number" id="f_start_m" min="1" max="12" placeholder="月">月
+        <select id="f_start_m" class="month-select"></select>
         <input type="number" id="f_start_d" min="1" max="31" placeholder="日">日
       </span>
       <label>終了</label>
       <span class="md-pair">
-        <input type="number" id="f_end_m" min="1" max="12" placeholder="月">月
+        <select id="f_end_m" class="month-select"></select>
         <input type="number" id="f_end_d" min="1" max="31" placeholder="日">日
       </span>
     </div>
@@ -139,8 +140,26 @@
       });
     }
 
+    // 開始・終了の「月」のプルダウンに、1月〜12月の選択肢を作る（数字を手入力しなくてよいように）
+    function buildMonthSelects() {
+      ['f_start_m', 'f_end_m'].forEach(id => {
+        const sel = document.getElementById(id);
+        const blank = document.createElement('option');
+        blank.value = '';
+        blank.textContent = '月';
+        sel.appendChild(blank);
+        for (let m = 1; m <= 12; m++) {
+          const opt = document.createElement('option');
+          opt.value = String(m);
+          opt.textContent = m + '月';
+          sel.appendChild(opt);
+        }
+      });
+    }
+
     async function init() {
       buildThemeSelect();
+      buildMonthSelects();
       lockMasterFormIfNeeded('.enabled-toggle');
       await loadEvents();
       document.getElementById('loading').style.display = 'none';
