@@ -78,6 +78,7 @@
       <label>演出テーマ</label>
       <select id="f_theme"></select>
       <button type="button" class="btn-preview" onclick="previewSelectedTheme()">👁 確認</button>
+      <button type="button" class="btn-del" onclick="deleteSelectedTheme()">🗑 この候補を削除</button>
     </div>
     <div class="form-row">
       <label><input type="checkbox" id="f_bgcolor_on" onchange="document.getElementById('f_bgcolor').disabled = !this.checked">盤面の背景色を変える</label>
@@ -491,6 +492,19 @@
       buildThemeSelect();
       renderCustomThemeList();
       renderTable();
+    }
+
+    // 「演出テーマ」で今選んでいる候補を、その場で削除する（画面を下までスクロールしなくても良いように）
+    // 固定候補（BANMEN_THEME_PRESETS）か、自分でアップロードした画像の候補（CUSTOM_BANMEN_THEMES）かで、
+    // 呼び出す削除の仕組みが違うので、ここで振り分ける
+    function deleteSelectedTheme() {
+      const key = document.getElementById('f_theme').value;
+      if (key === 'none') { showFormMsg('「なし」は削除できません'); return; }
+      if (CUSTOM_BANMEN_THEMES[key]) {
+        deleteCustomTheme(key, CUSTOM_BANMEN_THEMES[key].dbId);
+      } else {
+        removePresetTheme(key);
+      }
     }
 
     // 固定候補（BANMEN_THEME_PRESETS）の一覧を、削除ボタン付きの行として表示する
