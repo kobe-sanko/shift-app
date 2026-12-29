@@ -388,6 +388,9 @@ const BANMEN_THEME_PRESETS = {
       { color: '#c2185b', glow: '#6a0d36' },
       { color: '#ffffff', glow: '#777777' },
     ] },
+  // 桃の花：梅・桜と見分けられるよう、花びらの形は桜と同じもの（先が少しとがった形）を使い、
+  // 色だけ桃らしい濃いピンクにしている
+  momo:              { label: '🌸 桃の花（3月）', name: '桃の花', emoji: [], shape: 'sakura_petal', motion: 'flutter', color: '#ff6fae', glow: '#ad1457' },
 
   // 桜：絵文字ではなく、自分で描いた桜の花の絵（SVG）を使っている（花びらの先に、桜らしい切れ込みを付けている）。
   // countMultiplierで、他のテーマより花びらの量を1.5倍に増やしている
