@@ -485,7 +485,7 @@ const BANMEN_THEME_PRESETS = {
   // image：SVGではなく、assetsフォルダの画像ファイル（PNG、背景は透明）をそのまま表示する
   // shapeAspect：画像の横幅÷高さの比率（500×328pxの画像なので、約1.52）
   christmas_illust_sleigh: { label: '🎄 クリスマス（12月）- イラスト（サンタのそり）', name: 'クリスマス（イラスト）', emoji: [], motion: 'sweep_s',
-    image: 'xmas_santa_sleigh.png', shapeAspect: 1.52, sizeRange: [5, 7], bgColor: '#0a1830' },
+    image: 'xmas_santa_sleigh.png', flipX: true, shapeAspect: 1.52, sizeRange: [5, 7], bgColor: '#0a1830' },
   osoji:           { label: '🧹 年末の大掃除（12月）',           name: '年末の大掃除',             emoji: ['🧹'], motion: 'pop' },
   toshikoshi:      { label: '🍜 年越しそば（12月）',             name: '年越しそば',               emoji: ['🍜'], motion: 'pop' },
 };
@@ -689,8 +689,8 @@ function startBanmenEffect(themeKey) {
   if (preset.motion === 'pop') { count = 7; duration = () => 4 + Math.random() * 4; }
   else if (preset.motion === 'blink') { count = 12; duration = () => 1.4 + Math.random() * 1.8; }
   else if (preset.motion === 'drift') { count = 10; duration = () => 9 + Math.random() * 8; }
-  // sweep_s：そりのイラストのように、大きい絵を少ない数だけ、ゆっくりS字で飛ばす
-  else if (preset.motion === 'sweep_s') { count = 3; duration = () => 11 + Math.random() * 6; }
+  // sweep_s：そりのイラストのように、画面には1つだけ出して、消えたら次が出るようにする
+  else if (preset.motion === 'sweep_s') { count = 1; duration = () => 11 + Math.random() * 6; }
   else if (preset.motion === 'flutter') { count = 16; duration = () => 8 + Math.random() * 6; }
   else { count = 18; duration = () => 7 + Math.random() * 6; } // fall / float
   // countMultiplierを指定しているテーマは、量を増減させる（例：桜は1.5倍）
@@ -758,7 +758,9 @@ function startBanmenEffect(themeKey) {
       // preset.imageがある場合は、画像ファイル（PNGなど）をそのまま表示する。
       // それ以外は、自分で描いた絵（SVG）を使うテーマ：絵文字の文字ではなく、絵そのものを埋め込む
       if (preset.image) {
-        span.innerHTML = `<img src="${preset.image}" alt="" draggable="false" style="width:100%;height:100%;object-fit:contain;display:block;">`;
+        // flipX：絵が元々向いている方向と、動く向きが逆の場合に、左右反転して見た目を合わせる
+        const flipStyle = preset.flipX ? 'transform:scaleX(-1);' : '';
+        span.innerHTML = `<img src="${preset.image}" alt="" draggable="false" style="width:100%;height:100%;object-fit:contain;display:block;${flipStyle}">`;
       } else {
         span.innerHTML = BANMEN_SHAPE_SVGS[shapeKey];
       }
