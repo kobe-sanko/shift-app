@@ -481,6 +481,11 @@ const BANMEN_THEME_PRESETS = {
       { shape: 'snowflake', color: '#ffffff', glow: '#90caf9' },
     ],
     sizeRange: [1.2, 2.6], extraSmallRange: [0.5, 1.0], smallRatio: 0.65, respawnColor: true, bgColor: '#0a1830' },
+  // クリスマス（イラスト）：ふじもとさんが他のAI（画像生成）で作ってもらった、サンタのそり・トナカイのイラストをそのまま使う候補。
+  // image：SVGではなく、assetsフォルダの画像ファイル（PNG、背景は透明）をそのまま表示する
+  // shapeAspect：画像の横幅÷高さの比率（500×328pxの画像なので、約1.52）
+  christmas_illust_sleigh: { label: '🎄 クリスマス（12月）- イラスト（サンタのそり）', name: 'クリスマス（イラスト）', emoji: [], motion: 'pop',
+    image: 'xmas_santa_sleigh.png', shapeAspect: 1.52, sizeRange: [5, 7], bgColor: '#0a1830' },
   osoji:           { label: '🧹 年末の大掃除（12月）',           name: '年末の大掃除',             emoji: ['🧹'], motion: 'pop' },
   toshikoshi:      { label: '🍜 年越しそば（12月）',             name: '年越しそば',               emoji: ['🍜'], motion: 'pop' },
 };
@@ -661,7 +666,7 @@ function injectBanmenEffectStyles() {
 // 画面にお楽しみ演出（雪・桜吹雪・豆まき・花火・ひな祭り・鯉のぼりなど）を1テーマ分追加する
 function startBanmenEffect(themeKey) {
   const preset = BANMEN_THEME_PRESETS[themeKey];
-  if (!preset || !((preset.emoji && preset.emoji.length > 0) || preset.shape || (preset.shapeSet && preset.shapeSet.length > 0))) return;
+  if (!preset || !((preset.emoji && preset.emoji.length > 0) || preset.shape || (preset.shapeSet && preset.shapeSet.length > 0) || preset.image)) return;
   injectBanmenEffectStyles();
   const layer = document.createElement('div');
   layer.className = 'banmen-effect-layer';
@@ -687,7 +692,8 @@ function startBanmenEffect(themeKey) {
   // shapeSet：星・サンタクロース・トナカイのように、絵の種類そのものを1枚ずつランダムに
   // 選びたいテーマで使う（colorSetが「色」を選ぶのに対し、shapeSetは「絵と色の組み合わせ」を選ぶ）
   const hasShapeSet = !!(preset.shapeSet && preset.shapeSet.length > 0);
-  const hasShape = hasShapeSet || !!(preset.shape && BANMEN_SHAPE_SVGS[preset.shape]);
+  // preset.image：自分で描いたSVGではなく、画像ファイル（PNGなど）をそのまま使いたいテーマで指定する
+  const hasShape = hasShapeSet || !!(preset.shape && BANMEN_SHAPE_SVGS[preset.shape]) || !!preset.image;
   // launchTrail：花火が開く前に、下から白い点が上がっていく演出を使うテーマかどうか
   const useLaunch = hasShape && !!preset.launchTrail;
 
@@ -736,8 +742,13 @@ function startBanmenEffect(themeKey) {
       trailEl = span.querySelector('.fx-trail');
       trailEl.style.setProperty('--rise', (100 - (topVh || 0) + 8) + 'vh');
     } else if (hasShape) {
-      // 自分で描いた絵（SVG）を使うテーマ：絵文字の文字ではなく、絵そのものを埋め込む
-      span.innerHTML = BANMEN_SHAPE_SVGS[shapeKey];
+      // preset.imageがある場合は、画像ファイル（PNGなど）をそのまま表示する。
+      // それ以外は、自分で描いた絵（SVG）を使うテーマ：絵文字の文字ではなく、絵そのものを埋め込む
+      if (preset.image) {
+        span.innerHTML = `<img src="${preset.image}" alt="" draggable="false" style="width:100%;height:100%;object-fit:contain;display:block;">`;
+      } else {
+        span.innerHTML = BANMEN_SHAPE_SVGS[shapeKey];
+      }
       span.style.display = 'inline-block';
       // shapeAspect：そりのように横長の絵は、高さに対して幅を何倍にするかを指定できる（省略時は正方形）
       span.style.width = (size * (preset.shapeAspect || 1)) + 'rem';
