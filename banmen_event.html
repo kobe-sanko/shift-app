@@ -122,14 +122,6 @@
     <div id="ct-list" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:4px;"></div>
   </div>
 
-  <div class="form-box" style="max-width:900px;">
-    <div style="font-size:0.85rem;font-weight:bold;color:#333;">🗑 演出テーマ候補を減らす</div>
-    <div style="font-size:0.75rem;color:#888;line-height:1.5;">
-      上の「演出テーマ」の一覧から、もう使わない候補を自分で消すことができます。候補の右にある「削除」を押すと、その候補が一覧から消えます（元に戻すことはできません）。すでに月に登録して使っている演出は、候補を消しても今まで通りそのまま表示され続けます。
-    </div>
-    <div id="preset-manage-list" style="max-height:280px;overflow-y:auto;border:1px solid #eee;border-radius:6px;"></div>
-  </div>
-
   <div id="loading" class="loading">読み込み中...</div>
   <div class="table-wrap">
     <table id="main-table" style="display:none">
@@ -209,7 +201,6 @@
       await loadRemovedPresetKeys();
       buildThemeSelect();
       renderCustomThemeList();
-      renderPresetManageList();
       buildMonthSelects();
       lockMasterFormIfNeeded('.enabled-toggle');
       await loadEvents();
@@ -507,26 +498,6 @@
       }
     }
 
-    // 固定候補（BANMEN_THEME_PRESETS）の一覧を、削除ボタン付きの行として表示する
-    // （すでに削除した候補は、REMOVED_PRESET_KEYSに入っているので一覧に出さない）
-    function renderPresetManageList() {
-      const wrap = document.getElementById('preset-manage-list');
-      wrap.innerHTML = '';
-      Object.entries(BANMEN_THEME_PRESETS).forEach(([key, preset]) => {
-        if (key === 'none' || REMOVED_PRESET_KEYS.has(key)) return;
-        const row = document.createElement('div');
-        row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-bottom:1px solid #f0f0f0;font-size:0.8rem;';
-        row.innerHTML = `
-          <span>${preset.name || preset.label}</span>
-          <button class="btn-del" onclick="removePresetTheme('${key}')">削除</button>
-        `;
-        wrap.appendChild(row);
-      });
-      if (!wrap.children.length) {
-        wrap.innerHTML = '<div style="padding:10px;font-size:0.78rem;color:#aaa;">候補がありません</div>';
-      }
-    }
-
     // 固定候補を1つ、演出テーマの一覧から消す（shift_banmen_theme_removedに記録するだけで、
     // common.js側のBANMEN_THEME_PRESETS自体は変えない。なので、すでに月に登録してある分には影響しない）
     async function removePresetTheme(themeKey) {
@@ -543,7 +514,6 @@
 
       await loadRemovedPresetKeys();
       buildThemeSelect();
-      renderPresetManageList();
     }
 
     (function () {
