@@ -553,6 +553,26 @@ function getBanmenPreset(themeKey) {
   return BANMEN_THEME_PRESETS[themeKey] || CUSTOM_BANMEN_THEMES[themeKey];
 }
 
+// ============================================================
+// 演出テーマの候補（BANMEN_THEME_PRESETSの固定候補）を自分で「消す」仕組み
+// BANMEN_THEME_PRESETSはプログラムに書き込んだ固定の候補なので、本当にファイルから
+// 消すには毎回プログラムを直す必要がある。その代わりに「消した候補」のキーだけを
+// shift_banmen_theme_removedテーブルに記録しておき、演出テーマの選択肢一覧から
+// 除外する（＝見た目には消えたのと同じになる）。すでに月に登録して使っている
+// 演出は、候補一覧から消しても今まで通りそのまま表示され続ける
+// ============================================================
+let REMOVED_PRESET_KEYS = new Set();
+
+async function loadRemovedPresetKeys() {
+  try {
+    const { data, error } = await sb.from('shift_banmen_theme_removed').select('theme_key');
+    if (error || !data) return;
+    REMOVED_PRESET_KEYS = new Set(data.map(row => row.theme_key));
+  } catch (e) {
+    console.error('削除済みテーマ候補の読み込みに失敗しました', e);
+  }
+}
+
 // 絵文字の代わりに自分で描いた絵（SVG＝線や円で描く絵）。色は currentColor にしているので、
 // 上のBANMEN_THEME_PRESETSで指定したcolorがそのまま絵の色になる（絵文字と違って自由に色を変えられる）
 const BANMEN_SHAPE_SVGS = {
