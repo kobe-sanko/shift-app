@@ -287,7 +287,9 @@
       const hasEmoji = preset && ((preset.emoji && preset.emoji.length > 0) || preset.shape || (preset.shapeSet && preset.shapeSet.length > 0));
       noneEl.style.display = hasEmoji ? 'none' : '';
       overlay.style.display = 'flex';
-      overlay.style.backgroundColor = bgColorOverride || (preset && preset.bgColor) || '#1b2838';
+      // 背景色を何も指定していない場合は、確認画面でも実際の盤面(banmen.html)と同じ薄い灰色(#eee)にする
+      // （こうしないと、確認画面だけ違う色に見えてしまい紛らわしいため）
+      overlay.style.backgroundColor = bgColorOverride || (preset && preset.bgColor) || '#eee';
       if (hasEmoji) {
         injectBanmenEffectStyles();
         startBanmenEffect(themeKey);
