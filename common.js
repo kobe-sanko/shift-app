@@ -468,18 +468,19 @@ const BANMEN_THEME_PRESETS = {
   // shapeSet：星と雪の結晶を1枚ずつランダムに選んで出す（星は金色、雪は白っぽい水色の光彩）
   // respawnColor：花火と同じように、1回出るたびに場所・絵・大きさを引き直し、毎回違う場所に出るようにする
   // bgColor：花火（8月）と同じように、盤面の背景を暗くして、星・雪の結晶がくっきり見えるようにしている
+  // extraSmallRange・smallRatio：大きい絵(sizeRange)はそのままに、小さい絵をもっと多め(65%)に混ぜて、大小の差をはっきりさせている
   christmas_svg_pop:   { label: '🎄 クリスマス（12月）- 星と雪（ポン）', name: 'クリスマス（星と雪・ポン）', emoji: [], motion: 'pop',
     shapeSet: [
       { shape: 'xmas_star', color: '#ffd54f', glow: '#ff9800' },
       { shape: 'snowflake', color: '#ffffff', glow: '#90caf9' },
     ],
-    sizeRange: [1.2, 2.6], respawnColor: true, bgColor: '#0a1830' },
+    sizeRange: [1.2, 2.6], extraSmallRange: [0.5, 1.0], smallRatio: 0.65, respawnColor: true, bgColor: '#0a1830' },
   christmas_svg_blink: { label: '🎄 クリスマス（12月）- 星と雪（点滅）', name: 'クリスマス（星と雪・点滅）', emoji: [], motion: 'blink',
     shapeSet: [
       { shape: 'xmas_star', color: '#ffd54f', glow: '#ff9800' },
       { shape: 'snowflake', color: '#ffffff', glow: '#90caf9' },
     ],
-    sizeRange: [1.2, 2.6], respawnColor: true, bgColor: '#0a1830' },
+    sizeRange: [1.2, 2.6], extraSmallRange: [0.5, 1.0], smallRatio: 0.65, respawnColor: true, bgColor: '#0a1830' },
   osoji:           { label: '🧹 年末の大掃除（12月）',           name: '年末の大掃除',             emoji: ['🧹'], motion: 'pop' },
   toshikoshi:      { label: '🍜 年越しそば（12月）',             name: '年越しそば',               emoji: ['🍜'], motion: 'pop' },
 };
@@ -698,7 +699,15 @@ function startBanmenEffect(themeKey) {
     // sizeRangeを指定しているテーマは、大きさの範囲を変える（例：花火はもっと大きいものも混ぜる）
     const sizeMin = preset.sizeRange ? preset.sizeRange[0] : 0.7;
     const sizeMax = preset.sizeRange ? preset.sizeRange[1] : 1.5;
-    const size = sizeMin + Math.random() * (sizeMax - sizeMin);
+    // extraSmallRange・smallRatioを指定しているテーマは、大きい方(sizeRange)はそのままに、
+    // 小さい方の絵をもっと多めに混ぜる（例：12月の星と雪で、大きさの差をもっとはっきりさせたい時）
+    let size;
+    if (preset.extraSmallRange && Math.random() < (preset.smallRatio != null ? preset.smallRatio : 0.5)) {
+      const [esMin, esMax] = preset.extraSmallRange;
+      size = esMin + Math.random() * (esMax - esMin);
+    } else {
+      size = sizeMin + Math.random() * (sizeMax - sizeMin);
+    }
     // drift（横に流れる動き）は、CSSのアニメーション自体が画面の端から端まで動くので、
     // leftは0にしておく（ランダムにすると、画面の途中から出てくるように見えてしまう）
     span.style.left = (preset.motion === 'drift') ? '0vw' : ((Math.random() * 100) + 'vw');
@@ -802,7 +811,13 @@ function startBanmenEffect(themeKey) {
         if (useLaunch) {
           trailEl.style.setProperty('--rise', (100 - (newTopVh || 0) + 8) + 'vh');
         }
-        const newSize = sizeMin + Math.random() * (sizeMax - sizeMin);
+        let newSize;
+        if (preset.extraSmallRange && Math.random() < (preset.smallRatio != null ? preset.smallRatio : 0.5)) {
+          const [esMin2, esMax2] = preset.extraSmallRange;
+          newSize = esMin2 + Math.random() * (esMax2 - esMin2);
+        } else {
+          newSize = sizeMin + Math.random() * (sizeMax - sizeMin);
+        }
         if (hasShape) {
           span.style.width = (newSize * (preset.shapeAspect || 1)) + 'rem';
           span.style.height = newSize + 'rem';
