@@ -71,16 +71,8 @@
   <div id="msg" class="msg"></div>
   <div class="form-box">
     <div class="form-row">
-      <label>開始</label>
-      <span class="md-pair">
-        <select id="f_start_m" class="month-select"></select>
-        <input type="number" id="f_start_d" min="1" max="31" placeholder="日">日
-      </span>
-      <label>終了</label>
-      <span class="md-pair">
-        <select id="f_end_m" class="month-select"></select>
-        <input type="number" id="f_end_d" min="1" max="31" placeholder="日">日
-      </span>
+      <label>月</label>
+      <select id="f_month" class="month-select"></select>
     </div>
     <div class="form-row">
       <label>演出テーマ</label>
@@ -185,21 +177,20 @@
       }
     }
 
-    // 開始・終了の「月」のプルダウンに、1月〜12月の選択肢を作る（数字を手入力しなくてよいように）
+    // 「月」のプルダウンに、1月〜12月の選択肢を作る（登録はすべて「その月いっぱい」になる）
     function buildMonthSelects() {
-      ['f_start_m', 'f_end_m'].forEach(id => {
-        const sel = document.getElementById(id);
-        const blank = document.createElement('option');
-        blank.value = '';
-        blank.textContent = '月';
-        sel.appendChild(blank);
-        for (let m = 1; m <= 12; m++) {
-          const opt = document.createElement('option');
-          opt.value = String(m);
-          opt.textContent = m + '月';
-          sel.appendChild(opt);
-        }
-      });
+      const sel = document.getElementById('f_month');
+      for (let m = 1; m <= 12; m++) {
+        const opt = document.createElement('option');
+        opt.value = String(m);
+        opt.textContent = m + '月';
+        sel.appendChild(opt);
+      }
+    }
+
+    // その月の最後の日（28/29/30/31）を返す（うるう年は考えず29日までを許容しておく）
+    function lastDayOfMonth(m) {
+      return [31,29,31,30,31,30,31,31,30,31,30,31][m - 1];
     }
 
     async function init() {
@@ -219,8 +210,12 @@
       renderTable();
     }
 
-    function formatMd(m, d) {
-      return `${m}/${d}`;
+    // 期間の表示：これまでの登録はすべて「その月いっぱい」なので、シンプルに「○月」とだけ表示する
+    function formatPeriod(r) {
+      if (r.day_start === 1 && r.month_start === r.month_end && r.day_end === lastDayOfMonth(r.month_end)) {
+        return `${r.month_start}月`;
+      }
+      return `${r.month_start}/${r.day_start} 〜 ${r.month_end}/${r.day_end}`;
     }
 
     function renderTable() {
@@ -238,7 +233,7 @@
         const preset = getBanmenPreset(r.theme_key) || {};
         const tr = document.createElement('tr');
         tr.innerHTML = `
-          <td>${formatMd(r.month_start, r.day_start)} 〜 ${formatMd(r.month_end, r.day_end)}</td>
+          <td>${formatPeriod(r)}</td>
           <td>
             <span class="chip">${preset.name || preset.label || r.theme_key}</span>
             <button class="btn-preview" style="margin-left:6px;" onclick="previewTheme('${r.theme_key}', document.getElementById('bgcolor_on_${r.id}').checked ? document.getElementById('bgcolor_${r.id}').value : null)">👁 確認</button>
@@ -261,32 +256,23 @@
 
     async function addEvent() {
       if (!canEdit()) { showMsg('閲覧のみモードのため登録できません', 'err'); return; }
-      const sm = parseInt(document.getElementById('f_start_m').value, 10);
-      const sd = parseInt(document.getElementById('f_start_d').value, 10);
-      const em = parseInt(document.getElementById('f_end_m').value, 10);
-      const ed = parseInt(document.getElementById('f_end_d').value, 10);
+      const m = parseInt(document.getElementById('f_month').value, 10);
       const theme = document.getElementById('f_theme').value;
-
-      if (!sm || !sd || !em || !ed) { showFormMsg('開始・終了の月日をすべて入力してください'); return; }
-      if (sm < 1 || sm > 12 || em < 1 || em > 12 || sd < 1 || sd > 31 || ed < 1 || ed > 31) { showFormMsg('月日の値が正しくありません'); return; }
 
       const preset = getBanmenPreset(theme) || {};
       const themeLabel = preset.name || preset.label || theme;
       const bgOn = document.getElementById('f_bgcolor_on').checked;
       const bgColor = bgOn ? document.getElementById('f_bgcolor').value : null;
+      // 登録は常に「その月いっぱい」にする（1日〜月末日）
       const insert = {
-        label: null, month_start: sm, day_start: sd, month_end: em, day_end: ed,
+        label: null, month_start: m, day_start: 1, month_end: m, day_end: lastDayOfMonth(m),
         theme_key: theme, enabled: true, bg_color: bgColor,
       };
       const { error } = await sb.from('shift_banmen_event').insert(insert);
       if (error) { showMsg('登録に失敗しました: ' + error.message, 'err'); return; }
 
-      logChange('盤面の演出設定', '追加', `${themeLabel}（${formatMd(sm, sd)}〜${formatMd(em, ed)}）`, '');
+      logChange('盤面の演出設定', '追加', `${themeLabel}（${m}月）`, '');
 
-      document.getElementById('f_start_m').value = '';
-      document.getElementById('f_start_d').value = '';
-      document.getElementById('f_end_m').value = '';
-      document.getElementById('f_end_d').value = '';
       document.getElementById('f_theme').value = 'none';
       document.getElementById('f_bgcolor_on').checked = false;
       document.getElementById('f_bgcolor').disabled = true;
