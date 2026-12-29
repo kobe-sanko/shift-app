@@ -359,6 +359,14 @@ const BANMEN_THEME_PRESETS = {
   oniface:        { label: '👺 鬼のお面（2月）',             name: '鬼のお面',           emoji: ['👺'], motion: 'pop' },
   ehomaki:        { label: '🍙 恵方巻（2月）',               name: '恵方巻',             emoji: ['🍙'], motion: 'pop' },
 
+  // バレンタイン：チョコとハートが降ってくる/ポンと出る
+  valentine_fall: { label: '🍫 バレンタイン（2月）- 降ってくる', name: 'バレンタイン（降ってくる）', emoji: ['🍫','💕','❤️'], motion: 'fall' },
+  valentine_pop:  { label: '🍫 バレンタイン（2月）- ポンと出る', name: 'バレンタイン（ポン）',       emoji: ['🍫','💕','❤️'], motion: 'pop' },
+
+  // 雪だるま：1月の雪（結晶）とはちがい、2月の寒さ・雪だるまの絵文字を使う
+  yukidaruma:     { label: '⛄ 雪だるま（2月）- ポンと出る',   name: '雪だるま（ポン）',     emoji: ['⛄','❄️'], motion: 'pop' },
+  yukidaruma_fall:{ label: '⛄ 雪だるま（2月）- 降ってくる',   name: '雪だるま（降ってくる）', emoji: ['⛄','❄️'], motion: 'fall' },
+
   hinamatsuri:       { label: '🎎 ひな祭り（3月）- ポンと出る', name: 'ひな祭り（ポン）',     emoji: ['🎎','🌸'], motion: 'pop' },
   hinamatsuri_fall:  { label: '🎎 ひな祭り（3月）- 降ってくる', name: 'ひな祭り（降ってくる）', emoji: ['🎎','🌸'], motion: 'fall' },
   hinamatsuri_blink: { label: '🎎 ひな祭り（3月）- 点滅',       name: 'ひな祭り（点滅）',     emoji: ['🎎','🌸'], motion: 'blink' },
