@@ -885,11 +885,11 @@ async function loadAndApplyBanmenEvents(bannerElId, refDate) {
     const themeKeys = [...new Set(active.map(r => r.theme_key).filter(t => t && t !== 'none'))];
     themeKeys.forEach(t => startBanmenEffect(t));
 
-    // 背景色：演出設定画面でこのイベントだけに背景色を指定していれば、それを優先して使う。
-    // 指定していなければ、今まで通りテーマ側のbgColor（花火など）を使い、それも無ければ元の色のまま
+    // 背景色：演出設定画面でこのイベントに背景色を指定している場合だけ、その色を使う。
+    // 指定していなければ、テーマ側に元々の暗い背景（花火・12月など）があっても使わず、盤面本来の色のままにする
+    // （チェックを外したときに「指定なし」とはっきりわかるようにするため）
     const bgRow = active.find(r => r.bg_color);
-    const bgTheme = themeKeys.map(t => BANMEN_THEME_PRESETS[t]).find(p => p && p.bgColor);
-    document.body.style.backgroundColor = bgRow ? bgRow.bg_color : (bgTheme ? bgTheme.bgColor : '');
+    document.body.style.backgroundColor = bgRow ? bgRow.bg_color : '';
   } catch (e) {
     console.error('盤面の演出の読み込みに失敗しました', e);
   }

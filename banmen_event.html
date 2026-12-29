@@ -288,8 +288,8 @@
       noneEl.style.display = hasEmoji ? 'none' : '';
       overlay.style.display = 'flex';
       // 背景色を何も指定していない場合は、確認画面でも実際の盤面(banmen.html)と同じ薄い灰色(#eee)にする
-      // （こうしないと、確認画面だけ違う色に見えてしまい紛らわしいため）
-      overlay.style.backgroundColor = bgColorOverride || (preset && preset.bgColor) || '#eee';
+      // （テーマ自体に元々の暗い背景があっても使わない。チェックを外したら必ず元の色に戻るようにするため）
+      overlay.style.backgroundColor = bgColorOverride || '#eee';
       if (hasEmoji) {
         injectBanmenEffectStyles();
         startBanmenEffect(themeKey);
