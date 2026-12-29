@@ -763,6 +763,12 @@ function startBanmenEffect(themeKey) {
     const baseDuration = duration;
     duration = () => baseDuration() * preset.durationMultiplier;
   }
+  // preset.image（イラスト画像）のテーマは、絵文字と違って1つ1つが大きく目立つので、
+  // どの動き方を選んでいても「画面に1つだけ」にする。また、毎回同じ場所に出て
+  // 単調にならないよう、1回出終わるたび（アニメーションが1周するたび）に
+  // 出てくる場所を引き直す（下のrespawnColorの仕組みをそのまま使う）
+  if (preset.image) count = 1;
+  const useRespawn = !!preset.respawnColor || !!preset.image;
 
   // shapeSet：星・サンタクロース・トナカイのように、絵の種類そのものを1枚ずつランダムに
   // 選びたいテーマで使う（colorSetが「色」を選ぶのに対し、shapeSetは「絵と色の組み合わせ」を選ぶ）
@@ -886,7 +892,7 @@ function startBanmenEffect(themeKey) {
     if (preset.filter) span.style.filter = preset.filter;
     // respawnColor：花火のように、同じものがずっと同じ場所・同じ色で光り続けると不自然なので、
     // 1回光るたびに場所・色・大きさを引き直し、毎回違う場所に違う色の花火が上がるようにする
-    if (preset.respawnColor) {
+    if (useRespawn) {
       const primaryAnimName = useLaunch ? 'banmen-fx-launch-burst' : ('banmen-fx-' + preset.motion);
       const listenEl = useLaunch ? burstEl : span;
       listenEl.addEventListener('animationiteration', (e) => {
