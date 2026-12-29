@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>盤面の演出設定</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="common.js?v=6"></script>
+  <script src="common.js?v=7"></script>
   <style>
     body { font-family: sans-serif; margin: 0; padding: 10px; background: #f5f5f5; }
     h1 { font-size: 1.2rem; text-align: center; margin: 6px 0; }
@@ -99,6 +99,36 @@
   </div>
   </div>
 
+  <div class="form-box" style="max-width:900px;">
+    <div style="font-size:0.85rem;font-weight:bold;color:#333;">🖼 画像イラストの候補を追加する</div>
+    <div style="font-size:0.75rem;color:#888;line-height:1.5;">
+      自分で用意した画像（PNGなど、背景が透明なもの）を演出テーマの候補として追加できます。追加した候補は、上の「演出テーマ」の一覧にも表示されます。
+    </div>
+    <div class="form-row">
+      <label>名前</label>
+      <input type="text" id="ct_name" placeholder="例：雪だるま" style="font-size:0.85rem;padding:5px 8px;border:1px solid #ccc;border-radius:4px;">
+      <label>画像</label>
+      <input type="file" id="ct_file" accept="image/png,image/jpeg,image/webp,image/gif">
+    </div>
+    <div class="form-row">
+      <label>動き</label>
+      <select id="ct_motion">
+        <option value="pop">その場でポンと出る</option>
+        <option value="fall">上から降ってくる</option>
+        <option value="blink">点滅する</option>
+        <option value="sweep_s">横にS字で流れる（1つだけ）</option>
+        <option value="drift">横にまっすぐ流れる</option>
+        <option value="flutter">ひらひら揺れながら落ちる</option>
+      </select>
+      <label><input type="checkbox" id="ct_flip">左右を反転する（動く向きと絵の向きが逆の場合）</label>
+    </div>
+    <div class="form-row">
+      <button class="btn btn-add" onclick="addCustomTheme()">画像を追加</button>
+      <span id="ct-msg" style="font-size:0.78rem;color:#888;"></span>
+    </div>
+    <div id="ct-list" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:4px;"></div>
+  </div>
+
   <div id="loading" class="loading">読み込み中...</div>
   <div class="table-wrap">
     <table id="main-table" style="display:none">
@@ -129,15 +159,30 @@
   <script>
     let eventRows = [];
 
-    // BANMEN_THEME_PRESETS（common.js）から、テーマ選択プルダウンの選択肢を作る
+    // BANMEN_THEME_PRESETS（common.js）から、テーマ選択プルダウンの選択肢を作る。
+    // 自分でアップロードした画像の候補（CUSTOM_BANMEN_THEMES）があれば、下に別グループとして追加する
     function buildThemeSelect() {
       const sel = document.getElementById('f_theme');
+      sel.innerHTML = '';
       Object.entries(BANMEN_THEME_PRESETS).forEach(([key, preset]) => {
         const opt = document.createElement('option');
         opt.value = key;
         opt.textContent = preset.name || preset.label;
         sel.appendChild(opt);
       });
+      const customKeys = Object.keys(CUSTOM_BANMEN_THEMES);
+      if (customKeys.length > 0) {
+        const group = document.createElement('optgroup');
+        group.label = 'アップロード画像';
+        customKeys.forEach(key => {
+          const preset = CUSTOM_BANMEN_THEMES[key];
+          const opt = document.createElement('option');
+          opt.value = key;
+          opt.textContent = preset.name;
+          group.appendChild(opt);
+        });
+        sel.appendChild(group);
+      }
     }
 
     // 開始・終了の「月」のプルダウンに、1月〜12月の選択肢を作る（数字を手入力しなくてよいように）
@@ -158,7 +203,9 @@
     }
 
     async function init() {
+      await loadCustomBanmenThemes();
       buildThemeSelect();
+      renderCustomThemeList();
       buildMonthSelects();
       lockMasterFormIfNeeded('.enabled-toggle');
       await loadEvents();
@@ -188,7 +235,7 @@
       document.getElementById('empty-msg').style.display = 'none';
 
       eventRows.forEach(r => {
-        const preset = BANMEN_THEME_PRESETS[r.theme_key] || {};
+        const preset = getBanmenPreset(r.theme_key) || {};
         const tr = document.createElement('tr');
         tr.innerHTML = `
           <td>${formatMd(r.month_start, r.day_start)} 〜 ${formatMd(r.month_end, r.day_end)}</td>
@@ -223,7 +270,7 @@
       if (!sm || !sd || !em || !ed) { showFormMsg('開始・終了の月日をすべて入力してください'); return; }
       if (sm < 1 || sm > 12 || em < 1 || em > 12 || sd < 1 || sd > 31 || ed < 1 || ed > 31) { showFormMsg('月日の値が正しくありません'); return; }
 
-      const preset = BANMEN_THEME_PRESETS[theme] || {};
+      const preset = getBanmenPreset(theme) || {};
       const themeLabel = preset.name || preset.label || theme;
       const bgOn = document.getElementById('f_bgcolor_on').checked;
       const bgColor = bgOn ? document.getElementById('f_bgcolor').value : null;
@@ -254,7 +301,7 @@
       if (error) { showMsg('更新に失敗しました: ' + error.message, 'err'); return; }
       const target = eventRows.find(r => r.id === id);
       if (target) {
-        const preset = BANMEN_THEME_PRESETS[target.theme_key] || {};
+        const preset = getBanmenPreset(target.theme_key) || {};
         logChange('盤面の演出設定', '背景色を変更', preset.name || preset.label || target.theme_key, checked ? value : 'なし（元の色）');
       }
       await loadEvents();
@@ -266,7 +313,7 @@
       if (error) { showMsg('更新に失敗しました: ' + error.message, 'err'); return; }
       const target = eventRows.find(r => r.id === id);
       if (target) {
-        const preset = BANMEN_THEME_PRESETS[target.theme_key] || {};
+        const preset = getBanmenPreset(target.theme_key) || {};
         logChange('盤面の演出設定', checked ? '有効化' : '無効化', preset.name || preset.label || target.theme_key, '');
       }
       await loadEvents();
@@ -279,7 +326,7 @@
       const { error } = await sb.from('shift_banmen_event').delete().eq('id', id);
       if (error) { showMsg('削除に失敗しました: ' + error.message, 'err'); return; }
       if (target) {
-        const preset = BANMEN_THEME_PRESETS[target.theme_key] || {};
+        const preset = getBanmenPreset(target.theme_key) || {};
         logChange('盤面の演出設定', '削除', preset.name || preset.label || target.theme_key, '');
       }
       showMsg('削除しました', 'ok');
@@ -300,7 +347,7 @@
       const overlay = document.getElementById('preview-overlay');
       const labelEl = document.getElementById('preview-label');
       const noneEl = document.getElementById('preview-none');
-      const preset = BANMEN_THEME_PRESETS[themeKey];
+      const preset = getBanmenPreset(themeKey);
       const name = preset ? (preset.name || preset.label) : themeKey;
       labelEl.textContent = '👁 確認中：' + name;
       const hasEmoji = preset && ((preset.emoji && preset.emoji.length > 0) || preset.shape || (preset.shapeSet && preset.shapeSet.length > 0) || preset.image);
@@ -336,6 +383,116 @@
       el.textContent = text;
       el.className = `msg ${type}`;
       setTimeout(() => { el.className = 'msg'; }, 3000);
+    }
+
+    function showCtMsg(text, color) {
+      const el = document.getElementById('ct-msg');
+      el.textContent = text;
+      el.style.color = color || '#888';
+      if (color !== '#c0392b') setTimeout(() => { el.textContent = ''; }, 3000);
+    }
+
+    // 画像ファイルの実際の横幅・高さを調べて、横幅÷高さ（shapeAspect）を計算する
+    // （画像を演出で表示するときに、縦横の比率がおかしくならないようにするため）
+    function getImageAspect(file) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          const aspect = img.naturalWidth / img.naturalHeight || 1;
+          URL.revokeObjectURL(url);
+          resolve(aspect);
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); resolve(1); };
+        img.src = url;
+      });
+    }
+
+    // 「画像を追加」ボタン：画像をstorage（保管庫）にアップロードし、shift_banmen_themeに1行登録する
+    async function addCustomTheme() {
+      if (!canEdit()) { showCtMsg('閲覧のみモードのため追加できません', '#c0392b'); return; }
+      const name = document.getElementById('ct_name').value.trim();
+      const fileInput = document.getElementById('ct_file');
+      const file = fileInput.files && fileInput.files[0];
+      const motion = document.getElementById('ct_motion').value;
+      const flip = document.getElementById('ct_flip').checked;
+
+      if (!name) { showCtMsg('名前を入力してください', '#c0392b'); return; }
+      if (!file) { showCtMsg('画像ファイルを選んでください', '#c0392b'); return; }
+      if (file.size > 3 * 1024 * 1024) { showCtMsg('画像が大きすぎます（3MBまで）', '#c0392b'); return; }
+
+      showCtMsg('アップロード中です…しばらくお待ちください');
+      const aspect = await getImageAspect(file);
+      const ext = (file.name.split('.').pop() || 'png').toLowerCase();
+      const path = Date.now() + '_' + Math.floor(Math.random() * 10000) + '.' + ext;
+
+      const { error: upErr } = await sb.storage.from('banmen_images').upload(path, file, { cacheControl: '3600', upsert: false });
+      if (upErr) { showCtMsg('アップロードに失敗しました: ' + upErr.message, '#c0392b'); return; }
+
+      const themeKey = 'custom_' + Date.now();
+      const { error: insErr } = await sb.from('shift_banmen_theme').insert({
+        theme_key: themeKey, name, image_path: path, motion, flip_x: flip,
+        size_min: 6, size_max: 8, shape_aspect: aspect,
+      });
+      if (insErr) { showCtMsg('登録に失敗しました: ' + insErr.message, '#c0392b'); return; }
+
+      logChange('盤面の演出設定', '画像テーマを追加', name, '');
+
+      document.getElementById('ct_name').value = '';
+      fileInput.value = '';
+      document.getElementById('ct_motion').value = 'pop';
+      document.getElementById('ct_flip').checked = false;
+      showCtMsg('追加しました', '#1e7e34');
+
+      await loadCustomBanmenThemes();
+      buildThemeSelect();
+      renderCustomThemeList();
+    }
+
+    // アップロード済みの画像テーマを、サムネイル付きの一覧として表示する
+    function renderCustomThemeList() {
+      const wrap = document.getElementById('ct-list');
+      wrap.innerHTML = '';
+      const entries = Object.entries(CUSTOM_BANMEN_THEMES);
+      if (entries.length === 0) {
+        wrap.innerHTML = '<div style="font-size:0.78rem;color:#aaa;">まだ画像は追加されていません</div>';
+        return;
+      }
+      entries.forEach(([key, preset]) => {
+        const card = document.createElement('div');
+        card.style.cssText = 'border:1px solid #eee;border-radius:6px;padding:8px;width:120px;text-align:center;background:#fafafa;';
+        card.innerHTML = `
+          <img src="${preset.image}" style="width:100%;height:60px;object-fit:contain;" alt="">
+          <div style="font-size:0.75rem;margin-top:4px;word-break:break-all;">${preset.name}</div>
+          <button class="btn-preview" style="margin-top:4px;" onclick="previewTheme('${key}', null)">👁 確認</button>
+          <button class="btn-del" style="display:block;margin:4px auto 0;" onclick="deleteCustomTheme('${key}', ${preset.dbId})">削除</button>
+        `;
+        wrap.appendChild(card);
+      });
+    }
+
+    // 画像テーマを削除する（画像ファイル本体と、一覧のデータの両方を消す）
+    async function deleteCustomTheme(themeKey, dbId) {
+      if (!canEdit()) { showMsg('閲覧のみモードのため削除できません', 'err'); return; }
+      const preset = CUSTOM_BANMEN_THEMES[themeKey];
+      if (!confirm(`「${preset ? preset.name : themeKey}」を削除しますか？\nこの候補を使っている演出設定があれば、そちらも表示されなくなります。`)) return;
+
+      const { error } = await sb.from('shift_banmen_theme').delete().eq('id', dbId);
+      if (error) { showMsg('削除に失敗しました: ' + error.message, 'err'); return; }
+
+      // 画像ファイル本体も保管庫から削除する（失敗しても、一覧からは消えているので先へ進む）
+      if (preset) {
+        const imagePath = preset.image.split('/banmen_images/')[1];
+        if (imagePath) await sb.storage.from('banmen_images').remove([imagePath]);
+      }
+
+      logChange('盤面の演出設定', '画像テーマを削除', preset ? preset.name : themeKey, '');
+      showMsg('削除しました', 'ok');
+
+      await loadCustomBanmenThemes();
+      buildThemeSelect();
+      renderCustomThemeList();
+      renderTable();
     }
 
     (function () {

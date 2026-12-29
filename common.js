@@ -504,6 +504,55 @@ const BANMEN_THEME_PRESETS = {
   toshikoshi:      { label: '🍜 年越しそば（12月）',             name: '年越しそば',               emoji: ['🍜'], motion: 'pop' },
 };
 
+// ============================================================
+// 自分でアップロードしたイラストのテーマ（shift_banmen_themeテーブル）
+// 上のBANMEN_THEME_PRESETSはプログラムに書き込んだ固定の候補だが、
+// こちらは演出設定の画面から画像をアップロードして、自由に追加・削除できる候補。
+// ページを開いたときに一度だけ読み込んで、CUSTOM_BANMEN_THEMESに入れておく
+// ============================================================
+let CUSTOM_BANMEN_THEMES = {};
+
+// shift_banmen_themeの1行を、BANMEN_THEME_PRESETSと同じ形（image・motionなどを持つオブジェクト）に変換する
+function buildCustomThemePreset(row) {
+  return {
+    label: '🖼 ' + row.name + '（アップロード画像）',
+    name: row.name,
+    emoji: [],
+    motion: row.motion,
+    image: getBanmenImagePublicUrl(row.image_path),
+    flipX: !!row.flip_x,
+    shapeAspect: row.shape_aspect || 1,
+    sizeRange: [row.size_min, row.size_max],
+    isCustom: true,
+    dbId: row.id,
+  };
+}
+
+// storageに保存した画像ファイルの、誰でも見られるURLを組み立てる
+function getBanmenImagePublicUrl(path) {
+  return SUPABASE_URL + '/storage/v1/object/public/banmen_images/' + path;
+}
+
+// shift_banmen_themeテーブルを読み込み、CUSTOM_BANMEN_THEMESを作り直す
+// （演出の一覧・確認・実際の盤面など、画像テーマを使う可能性がある画面では、必ず最初に呼んでおく）
+async function loadCustomBanmenThemes() {
+  try {
+    const { data, error } = await sb.from('shift_banmen_theme').select('*');
+    if (error || !data) return;
+    const presets = {};
+    data.forEach(row => { presets[row.theme_key] = buildCustomThemePreset(row); });
+    CUSTOM_BANMEN_THEMES = presets;
+  } catch (e) {
+    console.error('アップロード画像テーマの読み込みに失敗しました', e);
+  }
+}
+
+// テーマのキーから、固定の候補（BANMEN_THEME_PRESETS）かアップロード画像の候補
+// （CUSTOM_BANMEN_THEMES）のどちらかを探して返す
+function getBanmenPreset(themeKey) {
+  return BANMEN_THEME_PRESETS[themeKey] || CUSTOM_BANMEN_THEMES[themeKey];
+}
+
 // 絵文字の代わりに自分で描いた絵（SVG＝線や円で描く絵）。色は currentColor にしているので、
 // 上のBANMEN_THEME_PRESETSで指定したcolorがそのまま絵の色になる（絵文字と違って自由に色を変えられる）
 const BANMEN_SHAPE_SVGS = {
@@ -689,7 +738,7 @@ function injectBanmenEffectStyles() {
 
 // 画面にお楽しみ演出（雪・桜吹雪・豆まき・花火・ひな祭り・鯉のぼりなど）を1テーマ分追加する
 function startBanmenEffect(themeKey) {
-  const preset = BANMEN_THEME_PRESETS[themeKey];
+  const preset = getBanmenPreset(themeKey);
   if (!preset || !((preset.emoji && preset.emoji.length > 0) || preset.shape || (preset.shapeSet && preset.shapeSet.length > 0) || preset.image)) return;
   injectBanmenEffectStyles();
   const layer = document.createElement('div');
@@ -918,6 +967,7 @@ function clearBanmenEffects(bannerElId) {
 // 盤面・業務シフトでは、今見ている日付（画面に表示している日）に合わせるため、必ず指定する
 async function loadAndApplyBanmenEvents(bannerElId, refDate) {
   try {
+    await loadCustomBanmenThemes();
     const { data, error } = await sb.from('shift_banmen_event').select('*').eq('enabled', true);
     if (error || !data || data.length === 0) return;
     const baseDate = (refDate instanceof Date && !isNaN(refDate)) ? refDate : new Date();
