@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>盤面の演出設定</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="common.js?v=13"></script>
+  <script src="common.js?v=14"></script>
   <style>
     body { font-family: sans-serif; margin: 0; padding: 10px; background: #f5f5f5; }
     h1 { font-size: 1.2rem; text-align: center; margin: 6px 0; }
@@ -160,6 +160,9 @@
       sel.innerHTML = '';
       Object.entries(BANMEN_THEME_PRESETS).forEach(([key, preset]) => {
         if (key !== 'none' && REMOVED_PRESET_KEYS.has(key)) return;
+        // hidden: true の候補は、combineWith専用の内部パーツ（例：七夕の「漂う星」「流れ星」）なので、
+        // 一覧には出さない（メインの候補を選ぶと自動で一緒に表示される）
+        if (preset.hidden) return;
         const opt = document.createElement('option');
         opt.value = key;
         opt.textContent = preset.name || preset.label;

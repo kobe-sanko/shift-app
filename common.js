@@ -433,6 +433,23 @@ const BANMEN_THEME_PRESETS = {
   katatsumuri: { label: '🐌 かたつむり（6月）',       name: 'かたつむり',         emoji: ['🐌'], motion: 'pop' },
   kaeru:       { label: '🐸 蛙（6月）',               name: '蛙',                 emoji: ['🐸'], motion: 'pop' },
 
+  // 七夕：星をゆっくり漂わせながら、時々キラキラ点滅させる演出。1種類の動きだけにせず、
+  // 「その場でゆっくり点滅する小さな星」「左右（斜め）にゆらゆら漂いながらゆっくり回転する黄色い星」
+  // 「時々、画面を斜めに横切る流れ星」の3つの動きをcombineWithで同時に出している。
+  // 漂う星・流れ星は、ここでは選べない内部専用のテーマ（hidden: true）にして、一覧には出さない
+  tanabata_hoshi_drift: { hidden: true, label: '(内部用) 七夕・漂う星', name: '七夕（漂う星）', emoji: [],
+    shape: 'xmas_star', motion: 'drift_spin', color: '#ffe066', glow: '#ffb300',
+    sizeRange: [0.55, 1.0], bobRange: [-55, 55] },
+  tanabata_hoshi_shooting: { hidden: true, label: '(内部用) 七夕・流れ星', name: '七夕（流れ星）', emoji: [],
+    shape: 'shooting_star', shapeAspect: 2, motion: 'sweep_s', color: '#fff6da', glow: '#ffe066',
+    sizeRange: [1.6, 2.3] },
+  tanabata_hoshi: { label: '🌟 七夕（7月）- 星空', name: '七夕（星空）', emoji: [],
+    shapeSet: [
+      { shape: 'xmas_star',    color: '#ffffff', glow: '#fff4c2' }, // 白色の五角星
+      { shape: 'sparkle_star', color: '#f5d992', glow: '#ffecb3' }, // 淡い金色の四角い光の星
+    ],
+    motion: 'blink', durationMultiplier: 2.6, sizeRange: [0.32, 0.9], respawnColor: true,
+    combineWith: ['tanabata_hoshi_drift', 'tanabata_hoshi_shooting'] },
   tanabata:      { label: '🎋 七夕（7月）- 点滅',       name: '七夕（点滅）',       emoji: ['🎋','⭐'], motion: 'blink' },
   tanabata_fall: { label: '🎋 七夕（7月）- 降ってくる', name: '七夕（降ってくる）', emoji: ['🎋','⭐'], motion: 'fall' },
   tanabata_pop:  { label: '🎋 七夕（7月）- ポンと出る', name: '七夕（ポン）',       emoji: ['🎋','⭐'], motion: 'pop' },
@@ -669,6 +686,19 @@ const BANMEN_SHAPE_SVGS = {
     <path d="M12 2 L14.59 8.36 L21.51 8.82 L16.06 13.64 L17.77 20.41 L12 16.69 L6.23 20.41 L7.94 13.64 L2.49 8.82 L9.41 8.36 Z"/>
   </svg>`,
   // サンタ・そりの絵は見本と見た目が合わなかったため取りやめ、星と雪の結晶だけにした（上のpreset参照）
+  // 七夕用の「四角い光の星」：縦横に伸びた4つの角を持つ、キラキラした光の粒のような形
+  sparkle_star: `<svg viewBox="0 0 24 24" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" fill="currentColor">
+    <path d="M12 1 C12.6 7.3 13.7 9.8 23 12 C13.7 14.2 12.6 16.7 12 23 C11.4 16.7 10.3 14.2 1 12 C10.3 9.8 11.4 7.3 12 1 Z"/>
+  </svg>`,
+  // 七夕用の流れ星：右側に星の頭、左に向かってだんだん薄くなる尾を引かせた形（横長のviewBoxで斜めに尾を伸ばす）
+  shooting_star: `<svg viewBox="0 0 48 24" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+    <path d="M2 21 L40 8" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity="0.15"/>
+    <path d="M12 19 L40 8" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity="0.3"/>
+    <path d="M22 16.3 L40 8" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity="0.55"/>
+    <g transform="translate(40,8)" fill="currentColor">
+      <path d="M0 -6.5 L1.7 -1.7 L6.5 0 L1.7 1.7 L0 6.5 L-1.7 1.7 L-6.5 0 L-1.7 -1.7 Z"/>
+    </g>
+  </svg>`,
 };
 
 // 演出用のCSS（降ってくる・浮かび上がる・横に流れる・ポンと出て消える、の4種類の動き）を、
@@ -700,6 +730,10 @@ function injectBanmenEffectStyles() {
        透明度は1枚ずつランダムに決めた値（--dropOpacity）のまま、落ちている間ずっと一定にしている */
     .banmen-effect-layer span.motion-fall_drop { top: -10vh; animation-name: banmen-fx-fall-drop; }
     @keyframes banmen-fx-fall-drop { 0% { transform: translate(0,0); opacity: var(--dropOpacity, 0.55); } 100% { transform: translate(var(--drift,80px), 115vh); opacity: var(--dropOpacity, 0.55); } }
+    /* drift_spin：七夕の黄色い星のように、横にゆっくり漂いながら、同時にゆっくり回転する動き
+       （driftと違い、1周の間に360度ちょうど回り切るようにしている） */
+    .banmen-effect-layer span.motion-drift_spin { animation-name: banmen-fx-drift-spin; }
+    @keyframes banmen-fx-drift-spin { 0% { transform: translate(-10vw, 0) rotate(0deg); opacity: 0.9; } 100% { transform: translate(110vw, var(--bob,12px)) rotate(360deg); opacity: 0.85; } }
     @keyframes banmen-fx-fall  { 0% { transform: translate(0,0) rotate(0deg); opacity: 0.9; } 100% { transform: translate(var(--drift,30px), 115vh) rotate(360deg); opacity: 0.85; } }
     @keyframes banmen-fx-float { 0% { transform: translate(0,0) rotate(0deg); opacity: 0.9; } 100% { transform: translate(var(--drift,30px), -115vh) rotate(-360deg); opacity: 0.85; } }
     @keyframes banmen-fx-flutter {
@@ -827,6 +861,8 @@ function startBanmenEffect(themeKey) {
   else if (preset.motion === 'flutter') { count = 16; duration = () => 8 + Math.random() * 6; }
   // fall_drop：しずくのように、桜（flutter）より速めに、量は少なめにする
   else if (preset.motion === 'fall_drop') { count = 9; duration = () => 3 + Math.random() * 2; }
+  // drift_spin：七夕の黄色い星のように、ゆっくり漂いながら回転するので、数は少なめ・時間は長め（ゆっくり）
+  else if (preset.motion === 'drift_spin') { count = 5; duration = () => 16 + Math.random() * 10; }
   else { count = 18; duration = () => 7 + Math.random() * 6; } // fall / float
   // countMultiplierを指定しているテーマは、量を増減させる（例：桜は1.5倍）
   if (preset.countMultiplier) count = Math.round(count * preset.countMultiplier);
@@ -869,9 +905,9 @@ function startBanmenEffect(themeKey) {
     }
     // drift・sweep_s（横に流れる動き）は、CSSのアニメーション自体が画面の端から端まで動くので、
     // leftは0にしておく（ランダムにすると、画面の途中から出てくるように見えてしまう）
-    span.style.left = (preset.motion === 'drift' || preset.motion === 'sweep_s') ? '0vw' : ((Math.random() * 100) + 'vw');
+    span.style.left = (preset.motion === 'drift' || preset.motion === 'drift_spin' || preset.motion === 'sweep_s') ? '0vw' : ((Math.random() * 100) + 'vw');
     let topVh = null;
-    if (preset.motion === 'drift' || preset.motion === 'pop' || preset.motion === 'blink' || preset.motion === 'sweep_s') {
+    if (preset.motion === 'drift' || preset.motion === 'drift_spin' || preset.motion === 'pop' || preset.motion === 'blink' || preset.motion === 'sweep_s') {
       // sweep_sは上下にS字で揺れるので、上下の余白を広めに取って、画面の端で絵が切れないようにする
       topVh = (preset.motion === 'sweep_s') ? (15 + Math.random() * 50) : (Math.random() * 90);
       span.style.top = topVh + 'vh';
@@ -930,7 +966,14 @@ function startBanmenEffect(themeKey) {
     } else {
       span.style.setProperty('--drift', (Math.random() * 80 - 40) + 'px');
     }
-    span.style.setProperty('--bob', (Math.random() * 24 - 12) + 'px');
+    // bobRangeを指定しているテーマは、上下に流れる幅をその範囲にする（例：七夕の漂う星は、
+    // 通常の鯉のぼりより大きく上下させて「斜め方向にも漂う」ように見せる）
+    if (preset.bobRange) {
+      const [bobMin, bobMax] = preset.bobRange;
+      span.style.setProperty('--bob', (bobMin + Math.random() * (bobMax - bobMin)) + 'px');
+    } else {
+      span.style.setProperty('--bob', (Math.random() * 24 - 12) + 'px');
+    }
     // flutter（ひらひら）用：左右に揺れる幅をランダムにして、1枚ずつ違う揺れ方にする
     span.style.setProperty('--sway', (20 + Math.random() * 30) + 'px');
     // opacityRangeを指定しているテーマは、1枚ずつ透明度をその範囲でランダムに決め、
