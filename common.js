@@ -417,6 +417,16 @@ const BANMEN_THEME_PRESETS = {
       { color: '#2f6b35', glow: '#163d19' }, // 深緑
     ] },
 
+  // しずく：じめじめした梅雨ではなく、明るく楽しい雨の日のイメージ。丸みのあるかわいい水滴の形で、
+  // 水色・淡い青・薄い水色の3色からランダム。回転させず、少し斜めに・桜より速めに・少なめに降らせ、
+  // 半透明（opacityRange）にして、画面の文字や操作の邪魔にならないようにしている
+  shizuku: { label: '💧 しずく（6月）', name: 'しずく', emoji: [], shape: 'shizuku_drop', motion: 'fall_drop',
+    sizeRange: [0.5, 1.15], opacityRange: [0.4, 0.7], driftRange: [50, 110],
+    colorSet: [
+      { color: '#5bc8e8', glow: '#2d7ea8' }, // 水色
+      { color: '#8fc9f0', glow: '#4a84b8' }, // 淡い青
+      { color: '#bfe8fb', glow: '#6fa8c4' }, // 薄い水色
+    ] },
   tsuyu:       { label: '☔ 梅雨（6月）- 降ってくる', name: '梅雨（降ってくる）', emoji: ['☔','💧'], motion: 'fall' },
   tsuyu_pop:   { label: '☔ 梅雨（6月）- ポンと出る', name: '梅雨（ポン）',       emoji: ['☔','💧'], motion: 'pop' },
   tsuyu_blink: { label: '☔ 梅雨（6月）- 点滅',       name: '梅雨（点滅）',       emoji: ['☔','💧'], motion: 'blink' },
@@ -633,6 +643,12 @@ const BANMEN_SHAPE_SVGS = {
     <path d="M12,2 C12.8,4 13.6,5.8 15,7 C16.6,6 18.3,5.4 20,5.2 C19,6.6 18,8 17.6,9.6 C19.1,10.2 20.6,11 22,12 C20.4,12.4 18.8,12.6 17.2,12.5 C17.9,14 18.8,15.4 20,16.6 C18.3,16.2 16.7,15.5 15.3,14.5 C15.2,16.3 15,18.1 14.4,19.8 C13.5,18.4 12.7,17 12,15.5 C11.3,17 10.5,18.4 9.6,19.8 C9,18.1 8.8,16.3 8.7,14.5 C7.3,15.5 5.7,16.2 4,16.6 C5.2,15.4 6.1,14 6.8,12.5 C5.2,12.6 3.6,12.4 2,12 C3.4,11 4.9,10.2 6.4,9.6 C6,8 5,6.6 4,5.2 C5.7,5.4 7.4,6 9,7 C10.4,5.8 11.2,4 12,2 Z"/>
     <line x1="12" y1="15.5" x2="12" y2="22" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
   </svg>`,
+  // しずく：丸みのある水滴の形。左上に小さな白い反射（ハイライト）を付けて、
+  // つるっとした光沢のある、かわいらしい見た目にしている
+  shizuku_drop: `<svg viewBox="0 0 24 24" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+    <path d="M12,2 C12,2 18,11.2 18,15.5 C18,19.09 15.31,22 12,22 C8.69,22 6,19.09 6,15.5 C6,11.2 12,2 12,2 Z" fill="currentColor"/>
+    <ellipse cx="9.3" cy="13.3" rx="1.3" ry="1.9" fill="#ffffff" opacity="0.85" transform="rotate(-25 9.3 13.3)"/>
+  </svg>`,
   // 花火：中心に小さな空白を残し、そこから10本の光が外向きに伸びる「爆発」のような形にしている。
   // 中心から光がびっしり詰まった花の形にならないよう、線を中心から離れた位置から始めている
   hanabi_burst: `<svg viewBox="0 0 24 24" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linecap="round">
@@ -680,6 +696,10 @@ function injectBanmenEffectStyles() {
        左右の折り返し地点でも速度が落ちて止まって見えないよう、
        動きの刻み（keyframe）を細かくし、timing-functionはlinearのままにしている */
     .banmen-effect-layer span.motion-flutter { top: -10vh; animation-name: banmen-fx-flutter; }
+    /* fall_drop：しずくのように、回転せず・少し斜めに・速めに落ちる動き。
+       透明度は1枚ずつランダムに決めた値（--dropOpacity）のまま、落ちている間ずっと一定にしている */
+    .banmen-effect-layer span.motion-fall_drop { top: -10vh; animation-name: banmen-fx-fall-drop; }
+    @keyframes banmen-fx-fall-drop { 0% { transform: translate(0,0); opacity: var(--dropOpacity, 0.55); } 100% { transform: translate(var(--drift,80px), 115vh); opacity: var(--dropOpacity, 0.55); } }
     @keyframes banmen-fx-fall  { 0% { transform: translate(0,0) rotate(0deg); opacity: 0.9; } 100% { transform: translate(var(--drift,30px), 115vh) rotate(360deg); opacity: 0.85; } }
     @keyframes banmen-fx-float { 0% { transform: translate(0,0) rotate(0deg); opacity: 0.9; } 100% { transform: translate(var(--drift,30px), -115vh) rotate(-360deg); opacity: 0.85; } }
     @keyframes banmen-fx-flutter {
@@ -805,6 +825,8 @@ function startBanmenEffect(themeKey) {
   // sweep_s：そりのイラストのように、画面には1つだけ出して、消えたら次が出るようにする
   else if (preset.motion === 'sweep_s') { count = 1; duration = () => 11 + Math.random() * 6; }
   else if (preset.motion === 'flutter') { count = 16; duration = () => 8 + Math.random() * 6; }
+  // fall_drop：しずくのように、桜（flutter）より速めに、量は少なめにする
+  else if (preset.motion === 'fall_drop') { count = 9; duration = () => 3 + Math.random() * 2; }
   else { count = 18; duration = () => 7 + Math.random() * 6; } // fall / float
   // countMultiplierを指定しているテーマは、量を増減させる（例：桜は1.5倍）
   if (preset.countMultiplier) count = Math.round(count * preset.countMultiplier);
@@ -900,10 +922,23 @@ function startBanmenEffect(themeKey) {
       span.style.animationDuration = dur + 's';
       span.style.animationDelay = '-' + delay + 's';
     }
-    span.style.setProperty('--drift', (Math.random() * 80 - 40) + 'px');
+    // driftRangeを指定しているテーマは、横に流れる幅をその範囲にする（例：しずくは、片方向に
+    // 寄せて「少し斜めに降る」ように見せる。指定がなければ、これまで通り左右ランダム）
+    if (preset.driftRange) {
+      const [driftMin, driftMax] = preset.driftRange;
+      span.style.setProperty('--drift', (driftMin + Math.random() * (driftMax - driftMin)) + 'px');
+    } else {
+      span.style.setProperty('--drift', (Math.random() * 80 - 40) + 'px');
+    }
     span.style.setProperty('--bob', (Math.random() * 24 - 12) + 'px');
     // flutter（ひらひら）用：左右に揺れる幅をランダムにして、1枚ずつ違う揺れ方にする
     span.style.setProperty('--sway', (20 + Math.random() * 30) + 'px');
+    // opacityRangeを指定しているテーマは、1枚ずつ透明度をその範囲でランダムに決め、
+    // 落ちている間ずっとその透明度のままにする（例：しずくを半透明にして、文字の読みやすさを妨げない）
+    if (preset.opacityRange) {
+      const [opMin, opMax] = preset.opacityRange;
+      span.style.setProperty('--dropOpacity', opMin + Math.random() * (opMax - opMin));
+    }
     // 雪など、色をはっきり見せたいテーマは、文字（またはSVGの絵）の色を指定する。
     // colorSetがある場合（例：紅梅・白梅の半々）は、1枚ずつランダムにどちらかの色を選ぶ
     let particleColor = preset.color;
