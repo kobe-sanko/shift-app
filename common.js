@@ -583,6 +583,11 @@ function buildCustomThemePreset(row) {
     // （通常のアップロード画像は、大きく目立つので1つだけにしているが、
     // 小さくして数を増やしたい場合はこれを使う）
     imageCount: row.image_count || undefined,
+    // combine_withを指定している画像テーマは、一緒に出したい他の画像テーマ（カンマ区切りのキー）を
+    // 自動的に同時表示する（例：紅葉を赤・オレンジ・金色の3枚まとめて降らせる）
+    combineWith: row.combine_with ? row.combine_with.split(',').map(s => s.trim()).filter(Boolean) : undefined,
+    // hidden: trueの画像テーマは、combineWith専用の内部パーツなので、候補一覧には単独で出さない
+    hidden: !!row.hidden,
   };
 }
 
