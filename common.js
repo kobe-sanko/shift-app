@@ -497,6 +497,19 @@ const BANMEN_THEME_PRESETS = {
   suikawari:   { label: '🍉 西瓜割り（8月）',         name: '西瓜割り',           emoji: ['🍉'], motion: 'pop' },
   kingyo:      { label: '🐠 金魚すくい（8月）',       name: '金魚すくい',         emoji: ['🐠'], motion: 'drift' },
 
+  // お月見：8月の花火のような華やかさではなく、落ち着いた秋の夜のイメージ。金色の光の粒が
+  // ゆっくり漂いながら明滅し（drift_blink）、combineWithで薄い雲（横にゆっくり流れるだけ・半透明）も
+  // 一緒に出している。雲は内部専用（hidden: true）にして、一覧には出さない
+  tsukimi_kumo: { hidden: true, label: '(内部用) お月見・雲', name: 'お月見（雲）', emoji: [],
+    shape: 'usugumo', shapeAspect: 2, motion: 'drift_fade', color: '#cfd6e6',
+    sizeRange: [3.0, 5.0], opacityRange: [0.12, 0.28], durationMultiplier: 1.3, bobRange: [-10, 10] },
+  tsukimi_hikari: { label: '🌕 お月見（9月）- 光と雲', name: 'お月見（光と雲）', emoji: [],
+    shape: 'hikari_tama', motion: 'drift_blink', color: '#f4d35e', glow: '#caa23a',
+    sizeRange: [0.35, 1.0], combineWith: ['tsukimi_kumo'] },
+  // 赤とんぼ：候補の中で特におすすめされていたので追加。出てきた場所の近くで、ジグザグに飛び回る（flit）
+  akatonbo: { label: '🔴 赤とんぼ（9月）', name: '赤とんぼ', emoji: [],
+    shape: 'akatonbo', shapeAspect: 1.33, motion: 'flit', color: '#c0392b', glow: '#7a2015',
+    sizeRange: [1.3, 2.0] },
   tsukimi:       { label: '🌕 お月見（9月）- ポンと出る', name: 'お月見（ポン）',       emoji: ['🌕','🐰'], motion: 'pop' },
   tsukimi_fall:  { label: '🌕 お月見（9月）- 降ってくる', name: 'お月見（降ってくる）', emoji: ['🌕','🐰'], motion: 'fall' },
   tsukimi_blink: { label: '🌕 お月見（9月）- 点滅',       name: 'お月見（点滅）',       emoji: ['🌕','🐰'], motion: 'blink' },
@@ -699,6 +712,29 @@ const BANMEN_SHAPE_SVGS = {
       <path d="M0 -6.5 L1.7 -1.7 L6.5 0 L1.7 1.7 L0 6.5 L-1.7 1.7 L-6.5 0 L-1.7 -1.7 Z"/>
     </g>
   </svg>`,
+  // お月見用の「光の粒」：中心がはっきり明るく、まわりがぼんやりにじむ、小さな光の玉の形
+  hikari_tama: `<svg viewBox="0 0 24 24" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" fill="currentColor">
+    <circle cx="12" cy="12" r="11" opacity="0.18"/>
+    <circle cx="12" cy="12" r="7" opacity="0.45"/>
+    <circle cx="12" cy="12" r="3.2" opacity="0.95"/>
+  </svg>`,
+  // お月見用の「薄い雲」：横に長い、もこもこした雲の形。半透明にして、夜空の背景にうっすら見えるようにする
+  usugumo: `<svg viewBox="0 0 48 24" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" fill="currentColor">
+    <ellipse cx="14" cy="16" rx="12" ry="6"/>
+    <ellipse cx="26" cy="12" rx="14" ry="7"/>
+    <ellipse cx="38" cy="16" rx="10" ry="5.5"/>
+  </svg>`,
+  // 赤とんぼ：細長い体と、半透明の4枚の羽根を持つ形
+  akatonbo: `<svg viewBox="0 0 32 24" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" fill="currentColor">
+    <g opacity="0.35">
+      <ellipse cx="7" cy="7" rx="7" ry="2.6" transform="rotate(-18 7 7)"/>
+      <ellipse cx="25" cy="7" rx="7" ry="2.6" transform="rotate(18 25 7)"/>
+      <ellipse cx="7" cy="14" rx="6" ry="2.2" transform="rotate(14 7 14)"/>
+      <ellipse cx="25" cy="14" rx="6" ry="2.2" transform="rotate(-14 25 14)"/>
+    </g>
+    <ellipse cx="16" cy="13" rx="2.1" ry="9"/>
+    <circle cx="16" cy="3.2" r="2.3"/>
+  </svg>`,
 };
 
 // 演出用のCSS（降ってくる・浮かび上がる・横に流れる・ポンと出て消える、の4種類の動き）を、
@@ -734,6 +770,31 @@ function injectBanmenEffectStyles() {
        （driftと違い、1周の間に360度ちょうど回り切るようにしている） */
     .banmen-effect-layer span.motion-drift_spin { animation-name: banmen-fx-drift-spin; }
     @keyframes banmen-fx-drift-spin { 0% { transform: translate(-10vw, 0) rotate(0deg); opacity: 0.9; } 100% { transform: translate(110vw, var(--bob,12px)) rotate(360deg); opacity: 0.85; } }
+    /* drift_blink：お月見の金色の光のように、ゆっくり漂いながら、同時に明るさがゆっくり上下する（明滅する）動き */
+    .banmen-effect-layer span.motion-drift_blink { animation-name: banmen-fx-drift-blink; }
+    @keyframes banmen-fx-drift-blink {
+      0%   { transform: translate(-10vw, 0) scale(0.7); opacity: 0.2; }
+      15%  { opacity: 0.9; }
+      30%  { transform: translate(18vw, var(--bob,10px)) scale(1); opacity: 0.25; }
+      45%  { opacity: 0.95; }
+      60%  { transform: translate(55vw, calc(var(--bob,10px) * -1)) scale(0.8); opacity: 0.2; }
+      75%  { opacity: 0.9; }
+      100% { transform: translate(110vw, var(--bob,10px)) scale(1); opacity: 0.25; }
+    }
+    /* drift_fade：お月見の薄い雲のように、横にゆっくり流れるだけで、透明度（--dropOpacity）はずっと一定にしておく */
+    .banmen-effect-layer span.motion-drift_fade { animation-name: banmen-fx-drift-fade; }
+    @keyframes banmen-fx-drift-fade { 0% { transform: translate(-15vw, 0); opacity: var(--dropOpacity, 0.4); } 100% { transform: translate(115vw, var(--bob,0px)); opacity: var(--dropOpacity, 0.4); } }
+    /* flit：赤とんぼのように、出てきた場所の近くで、左右・上下にジグザグに飛び回ってから元の位置に戻る動き
+       （毎回スタート地点に戻ってくるので、ずっとループしても不自然に飛ばない） */
+    .banmen-effect-layer span.motion-flit { animation-name: banmen-fx-flit; animation-timing-function: ease-in-out; }
+    @keyframes banmen-fx-flit {
+      0%   { transform: translate(0,0) rotate(0deg); }
+      20%  { transform: translate(22vw, -7vh) rotate(8deg); }
+      40%  { transform: translate(40vw, 5vh) rotate(-6deg); }
+      60%  { transform: translate(24vw, 13vh) rotate(10deg); }
+      80%  { transform: translate(6vw, 4vh) rotate(-8deg); }
+      100% { transform: translate(0,0) rotate(0deg); }
+    }
     @keyframes banmen-fx-fall  { 0% { transform: translate(0,0) rotate(0deg); opacity: 0.9; } 100% { transform: translate(var(--drift,30px), 115vh) rotate(360deg); opacity: 0.85; } }
     @keyframes banmen-fx-float { 0% { transform: translate(0,0) rotate(0deg); opacity: 0.9; } 100% { transform: translate(var(--drift,30px), -115vh) rotate(-360deg); opacity: 0.85; } }
     @keyframes banmen-fx-flutter {
@@ -863,6 +924,12 @@ function startBanmenEffect(themeKey) {
   else if (preset.motion === 'fall_drop') { count = 9; duration = () => 3 + Math.random() * 2; }
   // drift_spin：七夕の黄色い星のように、ゆっくり漂いながら回転するので、数は少なめ・時間は長め（ゆっくり）
   else if (preset.motion === 'drift_spin') { count = 5; duration = () => 16 + Math.random() * 10; }
+  // drift_blink：お月見の金色の光のように、ゆっくり漂いながら明滅する
+  else if (preset.motion === 'drift_blink') { count = 9; duration = () => 10 + Math.random() * 8; }
+  // drift_fade：お月見の薄い雲のように、とてもゆっくり・少なめに横へ流す
+  else if (preset.motion === 'drift_fade') { count = 4; duration = () => 26 + Math.random() * 14; }
+  // flit：赤とんぼのように、出てきた場所の近くで元気に飛び回る（速め・少なめ）
+  else if (preset.motion === 'flit') { count = 6; duration = () => 6 + Math.random() * 4; }
   else { count = 18; duration = () => 7 + Math.random() * 6; } // fall / float
   // countMultiplierを指定しているテーマは、量を増減させる（例：桜は1.5倍）
   if (preset.countMultiplier) count = Math.round(count * preset.countMultiplier);
@@ -905,9 +972,9 @@ function startBanmenEffect(themeKey) {
     }
     // drift・sweep_s（横に流れる動き）は、CSSのアニメーション自体が画面の端から端まで動くので、
     // leftは0にしておく（ランダムにすると、画面の途中から出てくるように見えてしまう）
-    span.style.left = (preset.motion === 'drift' || preset.motion === 'drift_spin' || preset.motion === 'sweep_s') ? '0vw' : ((Math.random() * 100) + 'vw');
+    span.style.left = (preset.motion === 'drift' || preset.motion === 'drift_spin' || preset.motion === 'drift_blink' || preset.motion === 'drift_fade' || preset.motion === 'sweep_s') ? '0vw' : ((Math.random() * 100) + 'vw');
     let topVh = null;
-    if (preset.motion === 'drift' || preset.motion === 'drift_spin' || preset.motion === 'pop' || preset.motion === 'blink' || preset.motion === 'sweep_s') {
+    if (preset.motion === 'drift' || preset.motion === 'drift_spin' || preset.motion === 'drift_blink' || preset.motion === 'drift_fade' || preset.motion === 'flit' || preset.motion === 'pop' || preset.motion === 'blink' || preset.motion === 'sweep_s') {
       // sweep_sは上下にS字で揺れるので、上下の余白を広めに取って、画面の端で絵が切れないようにする
       topVh = (preset.motion === 'sweep_s') ? (15 + Math.random() * 50) : (Math.random() * 90);
       span.style.top = topVh + 'vh';
