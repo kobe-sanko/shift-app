@@ -508,8 +508,8 @@ const BANMEN_THEME_PRESETS = {
     sizeRange: [0.35, 1.0], combineWith: ['tsukimi_kumo'] },
   // 赤とんぼ：候補の中で特におすすめされていたので追加。出てきた場所の近くで、ジグザグに飛び回る（flit）
   akatonbo: { label: '🔴 赤とんぼ（9月）', name: '赤とんぼ', emoji: [],
-    shape: 'akatonbo', shapeAspect: 0.875, motion: 'flit', color: '#c0392b',
-    sizeRange: [1.8, 2.6] },
+    shape: 'akatonbo', shapeAspect: 2, motion: 'flit', color: '#c0392b',
+    sizeRange: [1.4, 2.0] },
   tsukimi:       { label: '🌕 お月見（9月）- ポンと出る', name: 'お月見（ポン）',       emoji: ['🌕','🐰'], motion: 'pop' },
   tsukimi_fall:  { label: '🌕 お月見（9月）- 降ってくる', name: 'お月見（降ってくる）', emoji: ['🌕','🐰'], motion: 'fall' },
   tsukimi_blink: { label: '🌕 お月見（9月）- 点滅',       name: 'お月見（点滅）',       emoji: ['🌕','🐰'], motion: 'blink' },
@@ -725,20 +725,18 @@ const BANMEN_SHAPE_SVGS = {
     <ellipse cx="38" cy="16" rx="10" ry="5.5"/>
   </svg>`,
   // 赤とんぼ：細長い体と、半透明の4枚の羽根を持つ形
-  // 赤とんぼ：小さいサイズでも「赤とんぼ」とわかるよう、前の羽根と後ろの羽根を
-  // はっきり離し・向きも変えて、羽根4枚がくっついて1枚に見えないようにしている。
+  // 赤とんぼ：上から見た形ではなく、横から見て飛んでいるイメージ。
+  // 頭を左に、長い尾（胴体）を右に伸ばし、羽根は体の上で重なって見える横向きの形にしている。
   // 羽根は体の色（赤）を使わず、透け感のある白っぽい灰色にして対比をつけている
-  akatonbo: `<svg viewBox="0 0 28 32" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-    <g fill="#dce7ee" opacity="0.8" stroke="#8ea3b0" stroke-width="0.5">
-      <ellipse cx="7" cy="6.5" rx="6.8" ry="1.9" transform="rotate(-14 7 6.5)"/>
-      <ellipse cx="21" cy="6.5" rx="6.8" ry="1.9" transform="rotate(14 21 6.5)"/>
-      <ellipse cx="6.5" cy="14" rx="6.2" ry="1.7" transform="rotate(18 6.5 14)"/>
-      <ellipse cx="21.5" cy="14" rx="6.2" ry="1.7" transform="rotate(-18 21.5 14)"/>
+  akatonbo: `<svg viewBox="0 0 40 20" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+    <g fill="#dce7ee" opacity="0.75" stroke="#8ea3b0" stroke-width="0.4">
+      <ellipse cx="18" cy="3.4" rx="12.5" ry="2.1" transform="rotate(-9 18 3.4)"/>
+      <ellipse cx="14.5" cy="6.1" rx="10" ry="1.8" transform="rotate(-5 14.5 6.1)"/>
     </g>
     <g fill="currentColor">
-      <circle cx="14" cy="3.6" r="2.3"/>
-      <ellipse cx="14" cy="9.5" rx="1.5" ry="3.2"/>
-      <path d="M12.6 12.5 Q13.3 31 14 31 Q14.7 31 15.4 12.5 Z"/>
+      <circle cx="5" cy="9.3" r="1.8"/>
+      <ellipse cx="8.6" cy="9.6" rx="2" ry="2.4"/>
+      <path d="M10.8 8.3 C 19 7.1, 29 7.4, 38 9 C 29 10.6, 19 10.9, 10.8 10.9 Z"/>
     </g>
   </svg>`,
 };
