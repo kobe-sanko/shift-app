@@ -579,6 +579,10 @@ function buildCustomThemePreset(row) {
     sizeRange: [row.size_min, row.size_max],
     isCustom: true,
     dbId: row.id,
+    // image_countを指定している画像テーマは、1つだけでなく複数同時に出す
+    // （通常のアップロード画像は、大きく目立つので1つだけにしているが、
+    // 小さくして数を増やしたい場合はこれを使う）
+    imageCount: row.image_count || undefined,
   };
 }
 
@@ -946,7 +950,8 @@ function startBanmenEffect(themeKey) {
   // どの動き方を選んでいても「画面に1つだけ」にする。また、毎回同じ場所に出て
   // 単調にならないよう、1回出終わるたび（アニメーションが1周するたび）に
   // 出てくる場所を引き直す（下のrespawnColorの仕組みをそのまま使う）
-  if (preset.image) count = 1;
+  // imageCountを指定しているテーマ（例：小さくした赤とんぼを複数飛ばす）は、その数だけ出す
+  if (preset.image) count = preset.imageCount || 1;
   const useRespawn = !!preset.respawnColor || !!preset.image;
 
   // shapeSet：星・サンタクロース・トナカイのように、絵の種類そのものを1枚ずつランダムに
