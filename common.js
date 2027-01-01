@@ -367,11 +367,8 @@ const BANMEN_THEME_PRESETS = {
   yukidaruma:     { label: '⛄ 雪だるま（2月）- ポンと出る',   name: '雪だるま（ポン）',     emoji: ['⛄','❄️'], motion: 'pop' },
   yukidaruma_fall:{ label: '⛄ 雪だるま（2月）- 降ってくる',   name: '雪だるま（降ってくる）', emoji: ['⛄','❄️'], motion: 'fall' },
 
-  // 2月（イラスト）：ふじもとさんが他のAI（画像生成）で作ってもらった、雪だるま・赤鬼・青鬼のイラストをそのまま使う候補。
-  // サンタのそり（christmas_illust_sleigh）と同じしくみで、横にS字で流れる動き（sweep_s）にしている
-  // shapeAspect：画像の横幅÷高さの比率（520×339pxの画像なので、約1.53）
-  setsubun_illust: { label: '👹 2月（イラスト）- 雪だるま・鬼', name: '2月（イラスト）', emoji: [], motion: 'sweep_s',
-    image: 'feb_setsubun_yukidaruma.png', shapeAspect: 1.53, sizeRange: [6, 8] },
+  // 2月（イラスト）は、他の画像イラストと仕組みを揃えるため、「画像を追加」から登録する
+  // アップロード画像の方式（CUSTOM_BANMEN_THEMES）に移行した。ここには残さない。
 
   hinamatsuri:       { label: '🎎 ひな祭り（3月）- ポンと出る', name: 'ひな祭り（ポン）',     emoji: ['🎎','🌸'], motion: 'pop' },
   hinamatsuri_fall:  { label: '🎎 ひな祭り（3月）- 降ってくる', name: 'ひな祭り（降ってくる）', emoji: ['🎎','🌸'], motion: 'fall' },
@@ -549,11 +546,8 @@ const BANMEN_THEME_PRESETS = {
       { shape: 'snowflake', color: '#ffffff', glow: '#90caf9' },
     ],
     sizeRange: [1.2, 2.6], extraSmallRange: [0.5, 1.0], smallRatio: 0.65, respawnColor: true, bgColor: '#0a1830' },
-  // クリスマス（イラスト）：ふじもとさんが他のAI（画像生成）で作ってもらった、サンタのそり・トナカイのイラストをそのまま使う候補。
-  // image：SVGではなく、assetsフォルダの画像ファイル（PNG、背景は透明）をそのまま表示する
-  // shapeAspect：画像の横幅÷高さの比率（500×328pxの画像なので、約1.52）
-  christmas_illust_sleigh: { label: '🎄 クリスマス（12月）- イラスト（サンタのそり）', name: 'クリスマス（イラスト）', emoji: [], motion: 'sweep_s',
-    image: 'xmas_santa_sleigh.png', flipX: true, shapeAspect: 1.52, sizeRange: [5, 7], bgColor: '#0a1830' },
+  // クリスマス（イラスト・サンタのそり）は、他の画像イラストと仕組みを揃えるため、「画像を追加」から登録する
+  // アップロード画像の方式（CUSTOM_BANMEN_THEMES）に移行した。ここには残さない。
   osoji:           { label: '🧹 年末の大掃除（12月）',           name: '年末の大掃除',             emoji: ['🧹'], motion: 'pop' },
   toshikoshi:      { label: '🍜 年越しそば（12月）',             name: '年越しそば',               emoji: ['🍜'], motion: 'pop' },
 };
