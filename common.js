@@ -709,12 +709,13 @@ const BANMEN_SHAPE_SVGS = {
   sparkle_star: `<svg viewBox="0 0 24 24" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" fill="currentColor">
     <path d="M12 1 C12.6 7.3 13.7 9.8 23 12 C13.7 14.2 12.6 16.7 12 23 C11.4 16.7 10.3 14.2 1 12 C10.3 9.8 11.4 7.3 12 1 Z"/>
   </svg>`,
-  // 七夕用の流れ星：右側に星の頭、左に向かってだんだん薄くなる尾を引かせた形（横長のviewBoxで斜めに尾を伸ばす）
+  // 七夕用の流れ星：右下に星の頭、左上に向かってだんだん薄くなる尾を引かせた形
+  // （斜め下に移動する流れ星に合わせて、頭を右下・尾を左上にしている）
   shooting_star: `<svg viewBox="0 0 48 24" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-    <path d="M2 21 L40 8" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity="0.15"/>
-    <path d="M12 19 L40 8" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity="0.3"/>
-    <path d="M22 16.3 L40 8" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity="0.55"/>
-    <g transform="translate(40,8)" fill="currentColor">
+    <path d="M2 3 L40 16" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity="0.15"/>
+    <path d="M12 5 L40 16" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity="0.3"/>
+    <path d="M22 7.7 L40 16" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity="0.55"/>
+    <g transform="translate(40,16)" fill="currentColor">
       <path d="M0 -6.5 L1.7 -1.7 L6.5 0 L1.7 1.7 L0 6.5 L-1.7 1.7 L-6.5 0 L-1.7 -1.7 Z"/>
     </g>
   </svg>`,
@@ -831,12 +832,12 @@ function injectBanmenEffectStyles() {
       75%  { transform: translate(85vw, 12vh)   rotate(4deg); }
       100% { transform: translate(115vw, 0vh)   rotate(-6deg); opacity: 0.95; }
     }
-    /* shoot_diag：絵の尾の向き（右上に頭、左下に尾）と同じ傾きで、左下から右上へ一直線に動かす */
+    /* shoot_diag：絵の尾の向き（右下に頭、左上に尾）と同じ傾きで、左上から右下へ一直線に動かす */
     @keyframes banmen-fx-shoot-diag {
-      0%   { transform: translate(-20vw, 85vh); opacity: 0; }
+      0%   { transform: translate(-20vw, 15vh); opacity: 0; }
       6%   { opacity: 0.95; }
       94%  { opacity: 0.95; }
-      100% { transform: translate(120vw, 37vh); opacity: 0; }
+      100% { transform: translate(120vw, 63vh); opacity: 0; }
     }
     @keyframes banmen-fx-pop   { 0%, 100% { transform: scale(0); opacity: 0; } 50% { transform: scale(1); opacity: 1; } }
     @keyframes banmen-fx-blink { 0%, 100% { opacity: 0.15; transform: scale(0.85); } 50% { opacity: 1; transform: scale(1.1); } }
