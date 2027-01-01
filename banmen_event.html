@@ -455,10 +455,16 @@
       }
       entries.forEach(([key, preset]) => {
         const card = document.createElement('div');
-        card.style.cssText = 'border:1px solid #eee;border-radius:6px;padding:8px;width:120px;text-align:center;background:#fafafa;';
+        // hidden: true の画像（他の候補と自動で一緒に表示される「セットの相方」）は、
+        // 見た目を少し控えめにして、一言メモを付ける。誤って単独の候補と勘違いして
+        // 削除してしまわないようにするため（実際に紅葉のオレンジ・金色で誤削除が起きた）
+        const isHiddenPair = !!preset.hidden;
+        card.style.cssText = 'border:1px solid #eee;border-radius:6px;padding:8px;width:120px;text-align:center;'
+          + (isHiddenPair ? 'background:#f0f0f0;opacity:0.85;' : 'background:#fafafa;');
         card.innerHTML = `
           <img src="${preset.image}" style="width:100%;height:60px;object-fit:contain;" alt="">
           <div style="font-size:0.75rem;margin-top:4px;word-break:break-all;">${preset.name}</div>
+          ${isHiddenPair ? '<div style="font-size:0.68rem;color:#b00;margin-top:2px;">※他の候補とセットで自動表示される相方です。単独では使われませんが、削除すると相方のセットごと表示されなくなります</div>' : ''}
           <button class="btn-preview" style="margin-top:4px;" onclick="previewTheme('${key}', null)">👁 確認</button>
           <button class="btn-del" style="display:block;margin:4px auto 0;" onclick="deleteCustomTheme('${key}', ${preset.dbId})">削除</button>
         `;
