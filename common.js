@@ -434,11 +434,14 @@ const BANMEN_THEME_PRESETS = {
   // 「その場でゆっくり点滅する小さな星」「左右（斜め）にゆらゆら漂いながらゆっくり回転する黄色い星」
   // 「時々、画面を斜めに横切る流れ星」の3つの動きをcombineWithで同時に出している。
   // 漂う星・流れ星は、ここでは選べない内部専用のテーマ（hidden: true）にして、一覧には出さない
+  // 黄色い星：横にゆっくり漂わせるのではなく、白い星と同じように、ランダムな場所でその場点滅させる
+  // （respawnColor: trueで、光るたびに場所を引き直す）
   tanabata_hoshi_drift: { hidden: true, label: '(内部用) 七夕・漂う星', name: '七夕（漂う星）', emoji: [],
-    shape: 'xmas_star', motion: 'drift_spin', color: '#ffe066', glow: '#ffb300',
-    sizeRange: [0.55, 1.0], bobRange: [-55, 55] },
+    shape: 'xmas_star', motion: 'blink', color: '#ffe066', glow: '#ffb300',
+    sizeRange: [0.4, 0.9], durationMultiplier: 1.8, countMultiplier: 0.4, respawnColor: true },
+  // 流れ星：絵（尾を引く向き）と同じ傾きで、画面を揺れずに斜め一直線に流れていく
   tanabata_hoshi_shooting: { hidden: true, label: '(内部用) 七夕・流れ星', name: '七夕（流れ星）', emoji: [],
-    shape: 'shooting_star', shapeAspect: 2, motion: 'sweep_s', color: '#fff6da', glow: '#ffe066',
+    shape: 'shooting_star', shapeAspect: 2, motion: 'shoot_diag', color: '#fff6da', glow: '#ffe066',
     sizeRange: [1.6, 2.3] },
   tanabata_hoshi: { label: '🌟 七夕（7月）- 星空', name: '七夕（星空）', emoji: [],
     shapeSet: [
@@ -763,6 +766,10 @@ function injectBanmenEffectStyles() {
     .banmen-effect-layer span.motion-drift { animation-name: banmen-fx-drift; }
     /* sweep_s：そりのように、左から右へ、S字を描きながら飛んでいく動き（ease-in-outで滑らかに） */
     .banmen-effect-layer span.motion-sweep_s { animation-name: banmen-fx-sweep-s; animation-timing-function: ease-in-out; }
+    /* shoot_diag：流れ星のように、揺れずに画面を斜め一直線に流れていく動き。
+       絵（shooting_star）自体がすでに斜めに尾を引く形になっているので、
+       その向きに合わせた斜めの直線でtranslateさせるだけで、尾も動きに沿って見える */
+    .banmen-effect-layer span.motion-shoot_diag { top: 0; left: 0; animation-name: banmen-fx-shoot-diag; animation-timing-function: linear; }
     .banmen-effect-layer span.motion-pop   { animation-name: banmen-fx-pop; animation-timing-function: ease-in-out; }
     .banmen-effect-layer span.motion-blink { animation-name: banmen-fx-blink; animation-timing-function: ease-in-out; }
     /* flutter：桜の花びらのように、左右にひらひら揺れながら落ちる動き。
@@ -823,6 +830,13 @@ function injectBanmenEffectStyles() {
       50%  { transform: translate(50vw, 0vh)    rotate(-4deg); }
       75%  { transform: translate(85vw, 12vh)   rotate(4deg); }
       100% { transform: translate(115vw, 0vh)   rotate(-6deg); opacity: 0.95; }
+    }
+    /* shoot_diag：絵の尾の向き（右上に頭、左下に尾）と同じ傾きで、左下から右上へ一直線に動かす */
+    @keyframes banmen-fx-shoot-diag {
+      0%   { transform: translate(-20vw, 85vh); opacity: 0; }
+      6%   { opacity: 0.95; }
+      94%  { opacity: 0.95; }
+      100% { transform: translate(120vw, 37vh); opacity: 0; }
     }
     @keyframes banmen-fx-pop   { 0%, 100% { transform: scale(0); opacity: 0; } 50% { transform: scale(1); opacity: 1; } }
     @keyframes banmen-fx-blink { 0%, 100% { opacity: 0.15; transform: scale(0.85); } 50% { opacity: 1; transform: scale(1.1); } }
@@ -926,6 +940,8 @@ function startBanmenEffect(themeKey) {
   else if (preset.motion === 'drift') { count = 10; duration = () => 9 + Math.random() * 8; }
   // sweep_s：そりのイラストのように、画面には1つだけ出して、消えたら次が出るようにする
   else if (preset.motion === 'sweep_s') { count = 1; duration = () => 11 + Math.random() * 6; }
+  // shoot_diag：流れ星のように、画面には1つだけ出して、すっと斜めに一直線に流れて消える（そりより速め）
+  else if (preset.motion === 'shoot_diag') { count = 1; duration = () => 5 + Math.random() * 4; }
   else if (preset.motion === 'flutter') { count = 16; duration = () => 8 + Math.random() * 6; }
   // fall_drop：しずくのように、桜（flutter）より速めに、量は少なめにする
   else if (preset.motion === 'fall_drop') { count = 9; duration = () => 3 + Math.random() * 2; }
@@ -980,7 +996,7 @@ function startBanmenEffect(themeKey) {
     }
     // drift・sweep_s（横に流れる動き）は、CSSのアニメーション自体が画面の端から端まで動くので、
     // leftは0にしておく（ランダムにすると、画面の途中から出てくるように見えてしまう）
-    span.style.left = (preset.motion === 'drift' || preset.motion === 'drift_spin' || preset.motion === 'drift_blink' || preset.motion === 'drift_fade' || preset.motion === 'sweep_s') ? '0vw' : ((Math.random() * 100) + 'vw');
+    span.style.left = (preset.motion === 'drift' || preset.motion === 'drift_spin' || preset.motion === 'drift_blink' || preset.motion === 'drift_fade' || preset.motion === 'sweep_s' || preset.motion === 'shoot_diag') ? '0vw' : ((Math.random() * 100) + 'vw');
     let topVh = null;
     if (preset.motion === 'drift' || preset.motion === 'drift_spin' || preset.motion === 'drift_blink' || preset.motion === 'drift_fade' || preset.motion === 'flit' || preset.motion === 'pop' || preset.motion === 'blink' || preset.motion === 'sweep_s') {
       // sweep_sは上下にS字で揺れるので、上下の余白を広めに取って、画面の端で絵が切れないようにする
